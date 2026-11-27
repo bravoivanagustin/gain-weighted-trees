@@ -18,7 +18,7 @@ El proyecto final busca **reducir la varianza de Random Forest sorteando el cort
   - **NaN es una diferencia deliberada con sklearn:** sklearn ≥ 1.3 acepta NaN y aprende hacia qué hijo mandar los faltantes; nosotros tiramos `ValueError` (§2). Soportarlo duplicaría los candidatos (faltantes a la izquierda o a la derecha) y, en la fase 2, obligaría a decidir cómo se pondera esa dirección en el sorteo, una variable más que confundiría la comparación entre métodos. Los datos de los experimentos se imputan fuera del modelo, igual para todos los métodos. Se documenta en "Known differences from scikit-learn" del README.
 - Criterios distintos de Gini (entropía queda para después y se agrega como otra función de impureza).
 - Ensamble / bootstrap / selección ponderada. Solo se **diseñan los puntos de extensión** (§6).
-- Reproducir el RNG interno de sklearn. Solo se igualan las **semánticas** de los empates, no los mismos números aleatorios. Los empates **entre atributos** se resuelven según el orden de `rng.permutation` (§5.5), así que el árbol puede diferir del de sklearn en esos nodos. Eso **no es un bug**: cualquier corte empatado es CART válido. Además, es el límite α → ∞ del selector de la fase 2, que reparte la probabilidad en partes iguales entre los cortes empatados en el máximo. Se documenta en "Known differences from scikit-learn" del README.
+- Reproducir el RNG interno de sklearn. Solo se igualan las **semánticas** de los empates, no los mismos números aleatorios. Los empates **entre atributos** se resuelven según el orden de `rng.permutation` (§5.5), así que el árbol puede diferir del de sklearn en esos nodos. Eso **no es un bug**: cualquier corte empatado es CART válido. **Ojo: no es exactamente el límite α → ∞ del selector `p ∝ gain^α` plano de la fase 2.** Con la permutación más la primera ocurrencia del máximo, cada **atributo** empatado tiene la misma probabilidad y, dentro de un atributo, gana siempre el umbral menor; el límite del sorteo plano reparte la probabilidad en partes iguales entre los **cortes** empatados (si A tiene 2 umbrales empatados y B uno, la fase 1 da 1/2 y 1/2 a los atributos y el sorteo plano da 1/3 a cada corte). Cómo se resuelve está en `docs/open-questions.md`, pregunta 5. Se documenta en "Known differences from scikit-learn" del README.
 
 ---
 
@@ -32,7 +32,7 @@ El proyecto final busca **reducir la varianza de Random Forest sorteando el cort
 - **Convenciones:** identificadores en inglés (como sklearn), docstrings y docs en español o inglés pero consistentes. Type hints en la API pública.
 
 ```
-arboles/                         # raíz del repo
+gain-weighted-trees/             # raíz del repo
 ├── CLAUDE.md
 ├── .claude/specs/               # una spec por fase: NN-nombre.md
 │   └── 01-cart-tree.md          # este archivo
@@ -94,7 +94,7 @@ class DecisionTreeClassifier(ClassifierMixin, BaseEstimator):
 
 - Hereda de `sklearn.base.BaseEstimator` y `ClassifierMixin`. Así funcionan `clone`, `get_params`, `cross_val_score`, `GridSearchCV` y `score`.
 - `__init__` **solo guarda** los parámetros (regla de sklearn). Toda la validación ocurre en `fit`.
-- `min_samples_split` / `min_samples_leaf` como float significan fracción, con la misma semántica que sklearn (`_classes.py`): `min_samples_leaf = ceil(frac * n_samples)` y `min_samples_split = max(2, ceil(frac * n_samples))`, donde `n_samples = X.shape[0]` **incluye las filas con peso 0**.
+- `min_samples_split` / `min_samples_leaf` como float significan fracción, con la misma semántica que sklearn (`_classes.py`): `min_samples_leaf = ceil(frac * n_samples)` y `min_samples_split = max(2, ceil(frac * n_samples))`, donde `n_samples = X.shape[0]` **incluye las filas con peso 0**. Después, igual que sklearn (`_classes.py`), `min_samples_split = max(min_samples_split, 2 * min_samples_leaf)`. El resultado no cambia, porque el builder también hace hoja con `n < 2 * min_samples_leaf` (§5.4), pero el valor resuelto queda igual al de sklearn.
 - `export_text(tree, feature_names=None, decimals=2) -> str`, con un formato parecido al de `sklearn.tree.export_text`.
 
 ### Validación de entrada (en `fit`)
@@ -336,7 +336,12 @@ Además, con el árbol completo en datos reales, la **accuracy de train es igual
 Las importancias no se comparan en esta capa, porque los empates las cambian legítimamente.
 
 #### Capa 3 — distribución con `max_features < d`
-No se pueden comparar árboles individuales (el RNG es distinto). Se compara la **distribución**: la accuracy media sobre 30 semillas tiene que estar dentro de ±2 desvíos estándar de la de sklearn.
+No se pueden comparar árboles individuales (el RNG es distinto). Se compara la **distribución** (criterio fijado en `docs/decisions/0006-criterio-capa-3.md`):
+
+- Datos: `load_iris`, `load_breast_cancer` y `load_wine`, con `max_features="sqrt"` y el resto de los hiperparámetros por defecto.
+- 30 semillas `s = 0..29`. Para cada `s`: partición `train_test_split(test_size=0.3, stratify=y, random_state=s)` y los dos árboles entrenados con `random_state=s` sobre esa **misma** partición. Se registra la accuracy de test de cada uno y la diferencia `d_s = acc_nuestra − acc_sklearn`.
+- Pasa si `|mean(d)| <= 3 · std(d, ddof=1) / sqrt(30)`, para cada dataset por separado.
+- Con las semillas fijas el test es determinista: si falla, falla siempre, y hay que investigarlo (no se cambian las semillas para que pase).
 
 ### 7.3 API
 - `sklearn.base.clone` funciona; `get_params`/`set_params` funcionan.

@@ -7,7 +7,7 @@
 
 La capa 1 de la verificación (0001) exige igualdad exacta con `d = 1`. Para eso no alcanza con la misma fórmula matemática: hace falta el **mismo redondeo**. Un corte que en sklearn queda justo por encima de un límite y en el nuestro justo por debajo cambia todo el subárbol.
 
-Datos verificados en el código de sklearn 1.8 (`.venv/Lib/site-packages/sklearn/tree/`):
+Datos verificados en el código de sklearn 1.8 (dentro del `site-packages` del `.venv`: `.venv/lib/python3.13/site-packages/sklearn/tree/` en Linux y macOS, `.venv/Lib/site-packages/sklearn/tree/` en Windows):
 
 | Qué | Dónde | Valor |
 |---|---|---|

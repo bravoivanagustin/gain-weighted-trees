@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-11-15. Actualizar este archivo al terminar cada sesión de trabajo.
+Última actualización: 2026-11-27. Actualizar este archivo al terminar cada sesión de trabajo.
 
 ## Dónde está cada cosa
 
@@ -9,7 +9,7 @@
 | `CLAUDE.md` | Qué es el proyecto, invariantes, convenciones. Leerlo siempre primero |
 | `.claude/specs/00-roadmap.md` | Plan maestro de las 4 fases, estado de cada hito, forma de trabajo, riesgos |
 | `.claude/specs/01-cart-tree.md` | Spec completa de la fase 1 (la actual) |
-| `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0005) |
+| `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0006) |
 | `docs/open-questions.md` | Preguntas abiertas de las fases 2–4 |
 | `README.md` | Cara pública, en inglés, con "Known differences from scikit-learn" |
 
@@ -23,7 +23,11 @@
 - **Specs** en `.claude/specs/NN-nombre.md`.
 - **Spec de la fase 1 revisada y lista para implementar.**
 - **Esqueleto del repo (M0):** `pyproject.toml`, `uv.lock`, LICENSE MIT, `CITATION.cff`, README, `.gitignore`, `.gitattributes`, CI (lint + tests en 3.12/3.13), test de humo. **M0 cerrado:** CI en verde en GitHub (repo privado https://github.com/bravoivanagustin/gain-weighted-trees).
-- **Menor, sin urgencia:** el CI avisa que `actions/checkout@v4` y `astral-sh/setup-uv@v6` usan Node 20, que está deprecado. Subirlas a versiones con Node 24 cuando convenga.
+- **Revisión de los documentos (2026-11-27):**
+  - Corregido: el desempate de la fase 1 **no** es el límite α → ∞ del sorteo plano (uniforme entre atributos empatados contra uniforme entre cortes empatados). Ahora es parte de la pregunta 5 de `docs/open-questions.md`.
+  - Criterio de la capa 3 fijado: diferencia pareada dentro de 3 errores estándar → `0006`.
+  - Rutas del `.venv` para Linux/macOS y Windows, raíz del repo en la spec y paso `max(mss, 2·msl)` en la spec §2.
+  - CI: `actions/checkout@v5` y `astral-sh/setup-uv@v7` (Node 24). **Falta comprobar que el CI quede en verde después del push.**
 
 ## Pendiente, en orden
 

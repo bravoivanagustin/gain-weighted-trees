@@ -11,3 +11,4 @@ Formato: `NNNN-titulo-corto.md`, numeración correlativa. Una decisión no se bo
 | [0003](0003-aritmetica-igual-a-sklearn.md) | Reproducir la aritmética de sklearn (float32, clave del argmin, fórmula de la mejora) | Aceptada |
 | [0004](0004-nan-rechazado.md) | `NaN` en `X` da `ValueError` | Aceptada |
 | [0005](0005-versiones-fijadas.md) | Python 3.13 para desarrollo y sklearn fijado en `>=1.8,<1.9` | Aceptada |
+| [0006](0006-criterio-capa-3.md) | Criterio de la capa 3: diferencia pareada de accuracy dentro de 3 errores estándar | Aceptada |

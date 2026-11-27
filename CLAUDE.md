@@ -58,7 +58,7 @@ classifier.fit → builder (pila, depth-first, preorden)
   3. con `max_features < d`, la accuracy coincide **en distribución**.
 
   Los empates entre atributos se resuelven con nuestro propio RNG: cualquier corte empatado es CART válido y no se intenta copiar el desempate de sklearn. Si un cambio rompe `test_equivalence_sklearn.py`, el cambio está mal.
-- **Fuente de verdad.** Ante una duda de semántica (umbrales, empates, criterios de parada), la referencia es el **código** de sklearn de la versión instalada (`.venv/Lib/site-packages/sklearn/tree/*.pyx`), no la documentación ni la memoria.
+- **Fuente de verdad.** Ante una duda de semántica (umbrales, empates, criterios de parada), la referencia es el **código** de sklearn de la versión instalada (los `sklearn/tree/*.pyx` dentro del `site-packages` del `.venv`: `.venv/lib/python3.13/site-packages/sklearn/tree/` en Linux y macOS, `.venv/Lib/site-packages/sklearn/tree/` en Windows), no la documentación ni la memoria.
 - **Reproducibilidad.** Toda la aleatoriedad sale de un único `np.random.Generator` creado en `fit` a partir de `random_state`. Prohibido usar `np.random.*` global o `random`. Con la misma semilla, el resultado tiene que ser bit-idéntico.
 - **Sin pandas en `src/`.** Internamente `X` es un array `float32`, `y` son enteros `intp` y `sample_weight` es `float64` con valores enteros ≥ 0, como en sklearn.
 - **Bootstrap como pesos.** El bosque pasa el bootstrap como `sample_weight = bincount(indices)`, igual que `RandomForestClassifier`, nunca como filas repetidas: las copias contarían para `min_samples_leaf` y romperían el control contra RF.
