@@ -35,6 +35,8 @@ module-name = "gwtree"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Everything runs by default (~1 min). For quick iterations: `uv run pytest -m "not slow"`.
+markers = ["slow: full grids of the equivalence tests against scikit-learn"]
 
 [tool.ruff]
 line-length = 100
