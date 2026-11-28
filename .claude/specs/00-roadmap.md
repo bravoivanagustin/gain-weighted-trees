@@ -1,7 +1,5 @@
 # 00 — Hoja de ruta del proyecto
 
-> **Estado: borrador.** Las secciones marcadas como *propuesta* las discutimos pero el usuario todavía no las confirmó. Confirmarlas o cambiarlas antes de arrancar el M1, y después borrar esta nota.
-
 Este documento es el plan maestro. Cubre las 4 fases con distinto nivel de detalle: la fase 1 está especificada en `01-cart-tree.md`; las fases 2–4 tienen acá solo el objetivo, la condición de entrada y lo que falta decidir. Cada fase tiene su propia spec `NN-nombre.md` antes de empezar a implementarla.
 
 ## Fases
@@ -26,12 +24,12 @@ Los hitos y su criterio de "terminado" están en `01-cart-tree.md` §9. Esta tab
 | M4 — importancias, `export_text`, `get_depth`, `get_n_leaves` | Pendiente | comparar con sklearn en la capa 1 |
 | M5 — benchmarks | Pendiente | `benchmarks/bench_fit.py`; si no se cumplen los objetivos de §8, perfilar antes de optimizar |
 
-## Cómo se trabaja (*propuesta*)
+## Cómo se trabaja (confirmado el 2026-11-28)
 
 1. **Tareas chicas.** Cada tarea es un commit y tiene un criterio de aceptación que se puede verificar: qué tests nombrados pasan y con qué comando.
 2. **Tests primero**, sobre todo en M1–M3. Los tests contra sklearn se pueden escribir antes de la implementación porque el oráculo ya existe, y escribirlos obliga a fijar la interfaz de `CandidateSplits` y del builder.
 3. **Un hito está terminado** cuando: sus tests están en verde, `ruff check` y `ruff format --check` pasan, el CI está en verde y la spec está actualizada si algo cambió.
-4. **Ramas y PRs.** Una rama y un PR por hito, para que el CI corra en cada uno, y una pasada de `/code-review` antes de mergear.
+4. **Commits directos en `main`**, sin ramas ni PRs por hito. El CI corre en cada push; si queda en rojo, se arregla en el commit siguiente, antes de seguir con otra tarea. Al cerrar cada hito se hace una pasada de `/code-review` sobre sus cambios, antes de marcarlo como terminado.
 5. **Decisiones.** Cada decisión con alternativas descartadas va a `docs/decisions/` (una entrada por decisión).
 6. **Este documento** se actualiza al cerrar cada hito: estado, qué cambió y por qué.
 

@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-11-27. Actualizar este archivo al terminar cada sesión de trabajo.
+Última actualización: 2026-11-28. Actualizar este archivo al terminar cada sesión de trabajo.
 
 ## Dónde está cada cosa
 
@@ -23,6 +23,7 @@
 - **Specs** en `.claude/specs/NN-nombre.md`.
 - **Spec de la fase 1 revisada y lista para implementar.**
 - **Esqueleto del repo (M0):** `pyproject.toml`, `uv.lock`, LICENSE MIT, `CITATION.cff`, README, `.gitignore`, `.gitattributes`, CI (lint + tests en 3.12/3.13), test de humo. **M0 cerrado:** CI en verde en GitHub (repo privado https://github.com/bravoivanagustin/gain-weighted-trees).
+- **Forma de trabajo confirmada (2026-11-28)** → `00-roadmap.md`, "Cómo se trabaja": tareas chicas, tests primero, commits directos en `main` y `/code-review` al cerrar cada hito.
 - **Revisión de los documentos (2026-11-27):**
   - Corregido: el desempate de la fase 1 **no** es el límite α → ∞ del sorteo plano (uniforme entre atributos empatados contra uniforme entre cortes empatados). Ahora es parte de la pregunta 5 de `docs/open-questions.md`.
   - Criterio de la capa 3 fijado: diferencia pareada dentro de 3 errores estándar → `0006`.
@@ -31,10 +32,9 @@
 
 ## Pendiente, en orden
 
-1. **Confirmar la forma de trabajo** de `00-roadmap.md` (sección *propuesta*: tareas chicas, tests primero, un PR por hito). Después quitar la nota de borrador.
-2. **Implementar la fase 1:** M1 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
-3. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
-4. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
+1. **Implementar la fase 1:** M1 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
+2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
+3. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
 
 ## Cómo retomar en otra computadora
 
