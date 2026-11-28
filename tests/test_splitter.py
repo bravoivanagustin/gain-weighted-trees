@@ -284,10 +284,14 @@ def test_best_candidate_matches_sklearn_stump(data):
     keep = w > 0
     cands = split_node(x, y, w, min_samples_leaf=msl, n_classes=n_classes)
     total = np.bincount(y, weights=w, minlength=n_classes)
+    if keep.sum() < 2 * msl:
+        # No split can leave min_samples_leaf rows on both sides.
+        assert len(cands) == 0
+        return
+    if gini(total) <= EPSILON:
+        return  # sklearn makes a pure node a leaf before searching: the builder's job
     stump = SkDecisionTreeClassifier(max_depth=1, min_samples_leaf=msl, random_state=0)
     stump.fit(x[:, None], y, sample_weight=w)
-    if keep.sum() < 2 * msl or gini(total) <= EPSILON:
-        return  # sklearn makes a leaf before searching; the builder's job, not the splitter's
     if len(cands) == 0:
         assert stump.tree_.node_count == 1
         return
@@ -299,3 +303,11 @@ def test_best_candidate_matches_sklearn_stump(data):
     assert cands.impurity_right[best] == stump.tree_.impurity[right]
     assert cands.n_left[best] == stump.tree_.n_node_samples[left]
     assert cands.weight_left[best] == stump.tree_.weighted_n_node_samples[left]
+
+
+def test_candidate_splits_compare_by_identity_and_are_hashable():
+    cands = split_node([0.0, 1.0], [0, 1])
+    other = split_node([0.0, 1.0], [0, 1])
+    assert cands == cands
+    assert cands != other
+    assert len({cands, other}) == 2

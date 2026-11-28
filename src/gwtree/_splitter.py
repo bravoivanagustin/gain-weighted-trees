@@ -15,7 +15,8 @@ from gwtree._criterion import gini
 FEATURE_THRESHOLD = np.float32(1e-7)
 
 
-@dataclass(frozen=True)
+# eq=False: the fields are arrays, so the generated __eq__ and __hash__ would raise.
+@dataclass(frozen=True, eq=False)
 class CandidateSplits:
     """Every valid split of a node, in canonical order.
 
@@ -117,7 +118,8 @@ def node_candidate_splits(X, y, w, idx, *, n_classes, max_features, min_samples_
     y : ndarray of shape (n_samples,), intp, encoded classes
     w : ndarray of shape (n_samples,), float64 with integer values
     idx : ndarray of int
-        Rows of the node; all must have positive weight.
+        Rows of the node: non-empty, all with positive weight. Not checked here: the
+        builder drops zero-weight rows and ``fit`` validates integer weights (§2, §5.4).
     n_classes, max_features, min_samples_leaf : int
         ``max_features`` and ``min_samples_leaf`` already resolved to absolute counts.
     rng : numpy.random.Generator
