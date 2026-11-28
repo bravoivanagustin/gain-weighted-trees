@@ -5,6 +5,7 @@ compared field by field.
 """
 
 from dataclasses import dataclass
+from numbers import Integral
 
 import numpy as np
 
@@ -111,6 +112,11 @@ def build_tree(
         k = selector.select(candidates, rng)
         if k is None:
             continue
+        if isinstance(k, bool) or not isinstance(k, Integral) or not 0 <= k < len(candidates):
+            raise ValueError(
+                f"{selector!r}.select returned {k!r}; expected None or an int in "
+                f"[0, {len(candidates)})."
+            )
 
         # Same formula and order of operations as ``impurity_improvement`` in
         # ``_criterion.pyx``; ``gain`` would round differently at the boundary.
@@ -125,9 +131,18 @@ def build_tree(
             continue
 
         feature = int(candidates.feature[k])
-        threshold = float(candidates.threshold[k])
+        # Keep the threshold as np.float64: a Python float is a "weak" scalar under NumPy 2
+        # promotion, so the comparison would run in float32 and could round the midpoint
+        # onto the right value, sending every row left. float32 against float64, as in
+        # sklearn and in Tree.apply.
+        threshold = candidates.threshold[k]
         split_of[node_id] = (feature, threshold)
         goes_left = X[idx, feature] <= threshold
+        if np.count_nonzero(goes_left) != candidates.n_left[k]:
+            raise RuntimeError(
+                f"Split of node {node_id} sends {np.count_nonzero(goes_left)} rows left, but "
+                f"the splitter counted {candidates.n_left[k]}. This is a bug."
+            )
         stack.append((idx[~goes_left], depth + 1, node_id, False))
         stack.append((idx[goes_left], depth + 1, node_id, True))
 

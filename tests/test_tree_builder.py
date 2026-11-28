@@ -308,3 +308,40 @@ def test_fractional_min_samples_split():
     tree = DecisionTreeClassifier(min_samples_split=0.3, random_state=0).fit(X, y).tree_
     internal = tree.children_left != TREE_LEAF
     assert tree.n_node_samples[internal].min() >= 30  # ceil(0.3 * 100)
+
+
+# --- the training split must agree with apply ---------------------------------------------
+
+
+def odd_mantissa_neighbours():
+    # lo has an odd mantissa: the float64 midpoint of (lo, hi) rounds to hi in float32, so a
+    # comparison done in float32 would send both values to the left.
+    lo = np.nextafter(np.float32(1000.0), np.float32(np.inf))
+    hi = np.nextafter(lo, np.float32(np.inf))
+    return lo, hi
+
+
+def test_threshold_between_neighbouring_float32_values():
+    lo, hi = odd_mantissa_neighbours()
+    clf = DecisionTreeClassifier().fit(np.array([[lo], [hi], [hi]]), [0, 1, 1])
+    assert clf.tree_.node_count == 3
+    np.testing.assert_array_equal(clf.tree_.n_node_samples, [3, 1, 2])
+    np.testing.assert_array_equal(clf.predict(np.array([[lo], [hi]])), [0, 1])
+
+
+@settings(max_examples=100, deadline=None)
+@given(weighted_grid_data(), st.sampled_from([1, 3]))
+def test_training_rows_reach_the_leaves_the_builder_put_them_in(data, min_samples_leaf):
+    X, y, w, seed = data
+    # Grid values plus tiny float32 offsets, to exercise thresholds between close values.
+    lo, hi = odd_mantissa_neighbours()
+    X = X * (hi - lo) + lo
+    clf = DecisionTreeClassifier(min_samples_leaf=min_samples_leaf, random_state=seed)
+    tree = clf.fit(X, y, sample_weight=w).tree_
+    keep = w > 0
+    leaves = clf.apply(X[keep])
+    counts = np.bincount(leaves, minlength=tree.node_count)
+    weights = np.bincount(leaves, weights=w[keep], minlength=tree.node_count)
+    is_leaf = tree.children_left == TREE_LEAF
+    np.testing.assert_array_equal(counts[is_leaf], tree.n_node_samples[is_leaf])
+    np.testing.assert_array_equal(weights[is_leaf], tree.weighted_n_node_samples[is_leaf])

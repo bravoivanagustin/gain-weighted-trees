@@ -32,10 +32,14 @@
 
 - **M1 cerrado (2026-11-28), CI en verde:** `_criterion.py` (Gini idéntico bit a bit al de sklearn), `_splitter.py` (`CandidateSplits` con todos los cortes, `max_features` y atributos constantes como en `node_split_best`) y `_selector.py` (`SplitSelector`, `BestSplitSelector`). Tests contra fuerza bruta y contra stumps de sklearn con `d = 1`. Cobertura 99–100 %.
   - Del `/code-review` quedaron **sin aplicar a propósito**: (a) el splitter no valida que `idx` no esté vacío ni que los pesos sean enteros y positivos: le toca al builder y a `fit` en el M2, que tienen que garantizarlo y testearlo; (b) la matriz one-hot se rearma por atributo: optimización para el M5, no antes del M3.
+- **M2 cerrado (2026-11-28):** `_tree.py` (arrays como `sklearn.tree._tree.Tree`, builder depth-first con las reglas de parada de sklearn, `apply` por niveles) y `classifier.py` (`DecisionTreeClassifier` con API de sklearn, validación de hiperparámetros con sus `_parameter_constraints` y de `sample_weight` entero). Prueba informal contra sklearn con `d = 1` sobre la grilla de §7.2: 3888/3888 árboles idénticos (no reemplaza a los tests del M3).
+  - **Bug que encontró el `/code-review`:** el builder comparaba contra el umbral como `float` de Python; con NumPy 2 eso compara en float32 y, entre dos float32 vecinos con mantisa impar, el punto medio redondea al valor de la derecha: hijo vacío y `fit` colgado. Ahora el umbral queda en `np.float64`, el builder verifica que la partición coincida con `n_left` del splitter y hay tests de regresión (incluido uno con hypothesis que compara la partición del entrenamiento con `apply`).
+  - **Decidido:** un `random_state` de tipo `Generator` se usa tal cual y cada `fit` lo avanza, como un `RandomState` en sklearn (con un int, cada fit es bit-idéntico). Los selectores tienen que ser sin estado. Documentado en el docstring.
+  - **Sin aplicar a propósito (para el M5):** el nodo calcula dos veces los conteos y el Gini (builder y splitter); reemplazar la validación de pesos por `_check_sample_weight` de sklearn; simplificar las estructuras auxiliares del builder.
 
 ## Pendiente, en orden
 
-1. **Implementar la fase 1:** M2 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
+1. **Implementar la fase 1:** M3 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
 2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
 3. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
 
@@ -45,7 +49,7 @@
 git clone https://github.com/bravoivanagustin/gain-weighted-trees.git
 cd gain-weighted-trees
 uv sync               # instala Python 3.13 y las dependencias exactas de uv.lock
-uv run pytest         # tiene que dar 101 tests en verde
+uv run pytest         # tiene que dar 182 tests en verde
 uv run ruff check . && uv run ruff format --check .
 ```
 

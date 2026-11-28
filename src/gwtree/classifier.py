@@ -29,10 +29,14 @@ class DecisionTreeClassifier(ClassifierMixin, BaseEstimator):
     min_impurity_decrease : float, default=0.0
     max_features : int, float, {"sqrt", "log2"} or None, default=None
     random_state : int, numpy.random.Generator or None, default=None
-        Seeds the single generator used for the whole fit.
+        Seeds the single generator used for the whole fit. With an int, every fit is
+        bit-identical. A Generator is used as given and each fit advances it, like a
+        ``RandomState`` instance in sklearn.
     selector : SplitSelector or None, default=None
         Chooses the split of each node among all candidates; ``None`` means
         ``BestSplitSelector()``.
+        It should be stateless: the same instance is used for every fit, and all its
+        randomness must come from the ``rng`` passed to ``select``.
     """
 
     # Subset of sklearn's DecisionTreeClassifier._parameter_constraints (``_classes.py``),

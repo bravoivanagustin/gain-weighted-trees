@@ -152,3 +152,35 @@ def test_selector_returning_none_makes_a_leaf():
 
     X, y = load_iris(return_X_y=True)
     assert DecisionTreeClassifier(selector=NeverSplit()).fit(X, y).tree_.node_count == 1
+
+
+@pytest.mark.parametrize("bad", [-1, 99, 1.0, True, "0"])
+def test_selector_returning_an_invalid_index_raises(bad):
+    class BadSelector:
+        def select(self, candidates, rng):
+            return bad
+
+    X, y = load_iris(return_X_y=True)
+    with pytest.raises(ValueError, match="select returned"):
+        DecisionTreeClassifier(selector=BadSelector()).fit(X, y)
+
+
+def test_numpy_integer_index_is_accepted():
+    class NumpyIndex:
+        def select(self, candidates, rng):
+            return np.intp(0) if len(candidates) else None
+
+    X, y = load_iris(return_X_y=True)
+    DecisionTreeClassifier(max_depth=2, selector=NumpyIndex()).fit(X, y)
+
+
+def test_integer_seed_refits_identically_generator_advances():
+    X, y = load_iris(return_X_y=True)
+    seeded = DecisionTreeClassifier(max_features=1, random_state=4)
+    a = seeded.fit(X, y).tree_.threshold.copy()
+    np.testing.assert_array_equal(seeded.fit(X, y).tree_.threshold, a)
+    # A Generator is used as given, like a RandomState in sklearn: each fit advances it.
+    gen = np.random.default_rng(4)
+    before = gen.bit_generator.state
+    DecisionTreeClassifier(max_features=1, random_state=gen).fit(X, y)
+    assert gen.bit_generator.state != before
