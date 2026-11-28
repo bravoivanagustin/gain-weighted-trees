@@ -27,7 +27,7 @@ El proyecto final busca **reducir la varianza de Random Forest sorteando el cort
 - **Python:** `requires-python = ">=3.12"` (lo que el código soporta) y `.python-version` en **3.13** (el intérprete de desarrollo y de los experimentos). Gestionado con **uv** (`uv init`, `uv add`); el entorno exacto queda en `uv.lock`.
 - **Dependencias:** `numpy>=2`, `scikit-learn>=1.8,<1.9` (para la API base, la validación de entrada y como oráculo en los tests).
   - El rango de sklearn es **angosto a propósito**: copiamos semánticas internas que cambian entre versiones (por ejemplo, la precisión de `FEATURE_THRESHOLD`, §5.2). Para subir de versión hay que releer los `.pyx` de la nueva y volver a pasar §7.2. Se explica con un comentario junto a la dependencia en `pyproject.toml`.
-- **Dependencias de dev:** `pytest`, `pytest-cov`, `hypothesis`, `ruff`.
+- **Dependencias de dev:** `pytest`, `pytest-cov`, `hypothesis`, `ruff` y `pandas` (solo para el test de `feature_names_in_` con un DataFrame, §7.3; `src/` no lo usa).
 - **CI:** GitHub Actions con `uv sync --frozen`, `ruff check`, `ruff format --check` y `pytest`, con una matriz de Python 3.12 y 3.13.
 - **Convenciones:** identificadores en inglés (como sklearn), docstrings y docs en español o inglés pero consistentes. Type hints en la API pública.
 

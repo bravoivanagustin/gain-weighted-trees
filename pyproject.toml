@@ -20,6 +20,7 @@ Repository = "https://github.com/bravoivanagustin/gain-weighted-trees"
 [dependency-groups]
 dev = [
     "hypothesis>=6",
+    "pandas>=3.1.1",
     "pytest>=7",
     "pytest-cov>=4",
     "ruff>=0.6",

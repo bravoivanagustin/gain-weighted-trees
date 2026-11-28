@@ -1,0 +1,156 @@
+"""Tree structure and depth-first builder (spec 01, §3 and §5.4).
+
+The arrays follow the conventions of ``sklearn.tree._tree.Tree`` so both trees can be
+compared field by field.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from gwtree._criterion import gini
+from gwtree._splitter import node_candidate_splits
+
+TREE_LEAF = -1  # children_left / children_right of a leaf
+TREE_UNDEFINED = -2  # feature and threshold of a leaf
+EPSILON = np.finfo(np.float64).eps
+
+
+@dataclass(eq=False)
+class Tree:
+    """Parallel arrays indexed by node id, nodes in preorder (left child first)."""
+
+    children_left: np.ndarray  # intp, TREE_LEAF in leaves
+    children_right: np.ndarray  # intp, TREE_LEAF in leaves
+    feature: np.ndarray  # intp, TREE_UNDEFINED in leaves
+    threshold: np.ndarray  # float64, TREE_UNDEFINED in leaves
+    impurity: np.ndarray  # float64, Gini of the weighted counts
+    n_node_samples: np.ndarray  # intp, rows with positive weight
+    weighted_n_node_samples: np.ndarray  # float64, total weight
+    value: np.ndarray  # float64 (n_nodes, n_classes), weighted class fractions
+    max_depth: int
+    node_count: int
+
+    def apply(self, X):
+        """Leaf id of each row of ``X`` (float32), walking all rows one level at a time."""
+        node = np.zeros(X.shape[0], dtype=np.intp)
+        rows = np.arange(X.shape[0])
+        while rows.size:
+            current = node[rows]
+            internal = self.children_left[current] != TREE_LEAF
+            rows, current = rows[internal], current[internal]
+            # float32 against float64 thresholds, as in sklearn's predict: x <= thr goes left.
+            go_left = X[rows, self.feature[current]] <= self.threshold[current]
+            node[rows] = np.where(
+                go_left, self.children_left[current], self.children_right[current]
+            )
+        return node
+
+
+def build_tree(
+    X,
+    y,
+    w,
+    *,
+    n_classes,
+    max_depth,
+    min_samples_split,
+    min_samples_leaf,
+    min_impurity_decrease,
+    max_features,
+    selector,
+    rng,
+):
+    """Grow a tree depth first, with the stopping rules of sklearn's builder.
+
+    ``X`` is float32, ``y`` intp encoded classes, ``w`` float64 integer weights with a
+    positive total. Hyperparameters are already validated and resolved to absolute
+    values; ``max_depth`` may be ``None``.
+    """
+    weighted_n_samples = w.sum()  # W_root: zero-weight rows add nothing
+    nodes = []  # (n_node_samples, weighted_n_node_samples, impurity, value) per node
+    split_of = {}  # node id -> (feature, threshold)
+    children = {}  # parent id -> [left id, right id]
+    max_depth_seen = 0
+
+    # Stack of (rows, depth, parent, is_left); the right child is pushed first so the
+    # left subtree is built first and node ids come out in preorder, as in sklearn.
+    stack = [(np.flatnonzero(w > 0), 0, TREE_LEAF, False)]
+    while stack:
+        idx, depth, parent, is_left = stack.pop()
+        node_id = len(nodes)
+        if parent != TREE_LEAF:
+            children.setdefault(parent, [TREE_LEAF, TREE_LEAF])[0 if is_left else 1] = node_id
+        max_depth_seen = max(max_depth_seen, depth)
+
+        wcounts = np.bincount(y[idx], weights=w[idx], minlength=n_classes)
+        n = len(idx)
+        weighted_n = wcounts.sum()
+        impurity = gini(wcounts)
+        nodes.append((n, weighted_n, impurity, wcounts / weighted_n))
+
+        # Leaf before searching (``_tree.pyx``, DepthFirstTreeBuilder).
+        if (
+            (max_depth is not None and depth >= max_depth)
+            or n < min_samples_split
+            or n < 2 * min_samples_leaf
+            or impurity <= EPSILON
+        ):
+            continue
+
+        candidates = node_candidate_splits(
+            X,
+            y,
+            w,
+            idx,
+            n_classes=n_classes,
+            max_features=max_features,
+            min_samples_leaf=min_samples_leaf,
+            rng=rng,
+        )
+        k = selector.select(candidates, rng)
+        if k is None:
+            continue
+
+        # Same formula and order of operations as ``impurity_improvement`` in
+        # ``_criterion.pyx``; ``gain`` would round differently at the boundary.
+        weight_left = candidates.weight_left[k]
+        weight_right = weighted_n - weight_left
+        improvement = (weighted_n / weighted_n_samples) * (
+            impurity
+            - weight_right / weighted_n * candidates.impurity_right[k]
+            - weight_left / weighted_n * candidates.impurity_left[k]
+        )
+        if improvement + EPSILON < min_impurity_decrease:
+            continue
+
+        feature = int(candidates.feature[k])
+        threshold = float(candidates.threshold[k])
+        split_of[node_id] = (feature, threshold)
+        goes_left = X[idx, feature] <= threshold
+        stack.append((idx[~goes_left], depth + 1, node_id, False))
+        stack.append((idx[goes_left], depth + 1, node_id, True))
+
+    node_count = len(nodes)
+    n_node_samples, weighted_n_node_samples, impurity, value = zip(*nodes, strict=True)
+    children_left = np.full(node_count, TREE_LEAF, dtype=np.intp)
+    children_right = np.full(node_count, TREE_LEAF, dtype=np.intp)
+    feature = np.full(node_count, TREE_UNDEFINED, dtype=np.intp)
+    threshold = np.full(node_count, float(TREE_UNDEFINED))
+    for node_id, (left, right) in children.items():
+        children_left[node_id], children_right[node_id] = left, right
+    for node_id, (f, thr) in split_of.items():
+        feature[node_id], threshold[node_id] = f, thr
+
+    return Tree(
+        children_left=children_left,
+        children_right=children_right,
+        feature=feature,
+        threshold=threshold,
+        impurity=np.array(impurity, dtype=np.float64),
+        n_node_samples=np.array(n_node_samples, dtype=np.intp),
+        weighted_n_node_samples=np.array(weighted_n_node_samples, dtype=np.float64),
+        value=np.array(value, dtype=np.float64).reshape(node_count, n_classes),
+        max_depth=max_depth_seen,
+        node_count=node_count,
+    )
