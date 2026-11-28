@@ -32,6 +32,25 @@ class Tree:
     max_depth: int
     node_count: int
 
+    def compute_feature_importances(self, n_features):
+        """Normalized total impurity decrease per feature, as ``_tree.pyx`` computes it.
+
+        Contributions ``W_t*G_t - W_L*G_L - W_R*G_R`` are added node by node in preorder
+        (``np.add.at`` is unbuffered and goes in index order), divided by the root weight
+        and normalized with ``np.sum``, all in sklearn's order of operations.
+        """
+        importances = np.zeros(n_features)
+        internal = np.flatnonzero(self.children_left != TREE_LEAF)
+        left, right = self.children_left[internal], self.children_right[internal]
+        wn, g = self.weighted_n_node_samples, self.impurity
+        contribution = wn[internal] * g[internal] - wn[left] * g[left] - wn[right] * g[right]
+        np.add.at(importances, self.feature[internal], contribution)
+        importances /= wn[0]
+        normalizer = np.sum(importances)
+        if normalizer > 0.0:
+            importances /= normalizer
+        return importances
+
     def apply(self, X):
         """Leaf id of each row of ``X`` (float32), walking all rows one level at a time."""
         node = np.zeros(X.shape[0], dtype=np.intp)

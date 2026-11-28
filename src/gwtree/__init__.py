@@ -4,7 +4,8 @@ from importlib.metadata import version
 
 from gwtree._selector import BestSplitSelector, SplitSelector
 from gwtree.classifier import DecisionTreeClassifier
+from gwtree.export import export_text
 
-__all__ = ["BestSplitSelector", "DecisionTreeClassifier", "SplitSelector"]
+__all__ = ["BestSplitSelector", "DecisionTreeClassifier", "SplitSelector", "export_text"]
 
 __version__ = version("gain-weighted-trees")

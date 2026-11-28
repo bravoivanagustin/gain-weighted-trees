@@ -152,6 +152,12 @@ class DecisionTreeClassifier(ClassifierMixin, BaseEstimator):
         proba = self.predict_proba(X)
         return self.classes_[np.argmax(proba, axis=1)]
 
+    @property
+    def feature_importances_(self):
+        """Normalized total Gini decrease brought by each feature (spec §5.6)."""
+        check_is_fitted(self)
+        return self.tree_.compute_feature_importances(self.n_features_in_)
+
     def get_depth(self):
         check_is_fitted(self)
         return self.tree_.max_depth

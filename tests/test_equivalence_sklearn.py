@@ -124,7 +124,9 @@ def test_layer1_identical_tree_with_one_feature(
     np.testing.assert_allclose(a.value, b.value[:, 0, :], rtol=0, atol=1e-12)
     np.testing.assert_allclose(ours.predict_proba(X_test), ref.predict_proba(X_test), atol=1e-12)
     np.testing.assert_array_equal(ours.predict(X_test), ref.predict(X_test))
-    # TODO(M4): compare feature_importances_ here too (spec §7.2, layer 1).
+    np.testing.assert_allclose(
+        ours.feature_importances_, ref.feature_importances_, rtol=0, atol=1e-12
+    )
 
 
 # --- layer 2: node-by-node oracle with several features ---------------------------------
