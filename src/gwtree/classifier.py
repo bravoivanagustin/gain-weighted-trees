@@ -156,7 +156,7 @@ class DecisionTreeClassifier(ClassifierMixin, BaseEstimator):
     def feature_importances_(self):
         """Normalized total Gini decrease brought by each feature (spec §5.6)."""
         check_is_fitted(self)
-        return self.tree_.compute_feature_importances(self.n_features_in_)
+        return self.tree_.compute_feature_importances()
 
     def get_depth(self):
         check_is_fitted(self)

@@ -1,5 +1,7 @@
 """Text rendering of a fitted tree, in the format of ``sklearn.tree.export_text``."""
 
+from numbers import Integral
+
 import numpy as np
 from sklearn.utils.validation import check_is_fitted
 
@@ -23,11 +25,14 @@ def export_text(decision_tree, feature_names=None, decimals=2):
         Decimals shown in the thresholds.
     """
     check_is_fitted(decision_tree)
+    if isinstance(decimals, bool) or not isinstance(decimals, Integral) or decimals < 0:
+        raise ValueError(f"decimals must be an int >= 0, got {decimals!r}.")
     tree = decision_tree.tree_
     n_features = decision_tree.n_features_in_
     if feature_names is None:
         feature_names = [f"feature_{i}" for i in range(n_features)]
-    elif len(feature_names) != n_features:
+    feature_names = list(feature_names)
+    if len(feature_names) != n_features:
         raise ValueError(
             f"feature_names must contain {n_features} elements, got {len(feature_names)}"
         )

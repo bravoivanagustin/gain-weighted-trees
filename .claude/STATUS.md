@@ -38,11 +38,12 @@
   - **Sin aplicar a propósito (para el M5):** el nodo calcula dos veces los conteos y el Gini (builder y splitter); reemplazar la validación de pesos por `_check_sample_weight` de sklearn; simplificar las estructuras auxiliares del builder.
 - **M3 cerrado (2026-11-28):** `tests/test_equivalence_sklearn.py` con las tres capas de §7.2 y la grilla completa; corre entero por defecto (~1 min en total); `-m "not slow"` deja un subconjunto que cubre todos los valores de cada hiperparámetro. Verificado con mutaciones: romper la poda por `min_impurity_decrease`, elegir el peor corte, desempatar al umbral mayor o calcular `value` sin pesos hace fallar tests (la capa 2 sola detecta las de poda y `value`).
   - Del `/code-review` quedaron sin aplicar: (a) la resolución de `min_samples_*` está duplicada en el test, pero un error ahí lo detecta la capa 1, que usa fracciones y pesos con ceros contra sklearn directamente; (b) el test de accuracy de train en árboles completos es débil (casi siempre da 1.0), pero lo pide la spec; (c) el helper que recorre el árbol en el test se deja independiente de `apply` a propósito.
+- **M4 cerrado (2026-11-28):** `feature_importances_` (`Tree.compute_feature_importances(normalize=True)`, misma firma que sklearn; `Tree` guarda `n_features`) y `export_text` en `export.py`. Diferencias de `export_text` con sklearn, documentadas en el README: imprime el árbol entero (sklearn trunca debajo de la profundidad 10) y con una sola clase imprime la etiqueta (sklearn imprime el índice 0).
 - **Menor:** `pyproject.toml` pide `uv_build>=0.10,<0.11` y uv avisa con versiones más nuevas (0.13 acá). Funciona; revisarlo cuando convenga.
 
 ## Pendiente, en orden
 
-1. **Implementar la fase 1:** M4 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
+1. **Terminar la fase 1:** M5 (benchmarks y optimizaciones postergadas) y la definición de terminado de §9 (README con ejemplo de uso y tabla de equivalencia/benchmark), según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
 2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
 3. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
 
@@ -52,7 +53,7 @@
 git clone https://github.com/bravoivanagustin/gain-weighted-trees.git
 cd gain-weighted-trees
 uv sync               # instala Python 3.13 y las dependencias exactas de uv.lock
-uv run pytest         # tiene que dar 3644 tests en verde (~1 min)
+uv run pytest         # tiene que dar 3670 tests en verde (~1 min)
 uv run ruff check . && uv run ruff format --check .
 ```
 

@@ -31,24 +31,27 @@ class Tree:
     value: np.ndarray  # float64 (n_nodes, n_classes), weighted class fractions
     max_depth: int
     node_count: int
+    n_features: int
 
-    def compute_feature_importances(self, n_features):
+    def compute_feature_importances(self, normalize=True):
         """Normalized total impurity decrease per feature, as ``_tree.pyx`` computes it.
 
         Contributions ``W_t*G_t - W_L*G_L - W_R*G_R`` are added node by node in preorder
         (``np.add.at`` is unbuffered and goes in index order), divided by the root weight
-        and normalized with ``np.sum``, all in sklearn's order of operations.
+        and (with ``normalize``) divided by their ``np.sum``, all in sklearn's order of
+        operations. Same signature as ``sklearn.tree._tree.Tree``.
         """
-        importances = np.zeros(n_features)
+        importances = np.zeros(self.n_features)
         internal = np.flatnonzero(self.children_left != TREE_LEAF)
         left, right = self.children_left[internal], self.children_right[internal]
         wn, g = self.weighted_n_node_samples, self.impurity
         contribution = wn[internal] * g[internal] - wn[left] * g[left] - wn[right] * g[right]
         np.add.at(importances, self.feature[internal], contribution)
         importances /= wn[0]
-        normalizer = np.sum(importances)
-        if normalizer > 0.0:
-            importances /= normalizer
+        if normalize:
+            normalizer = np.sum(importances)
+            if normalizer > 0.0:
+                importances /= normalizer
         return importances
 
     def apply(self, X):
@@ -186,5 +189,6 @@ def build_tree(
         weighted_n_node_samples=np.array(weighted_n_node_samples, dtype=np.float64),
         value=np.array(value, dtype=np.float64).reshape(node_count, n_classes),
         max_depth=max_depth_seen,
+        n_features=X.shape[1],
         node_count=node_count,
     )

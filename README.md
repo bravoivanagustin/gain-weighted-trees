@@ -27,6 +27,7 @@ The tree is designed to differ from `sklearn.tree.DecisionTreeClassifier` in the
 
 - **Tie-breaking between features.** When several features give the same maximum gain, the split is chosen by this package's own random feature order, not scikit-learn's. Any tied split is a valid CART split, so trees can differ from scikit-learn's at those nodes.
 - **Sample weights.** `sample_weight` must be non-negative integers, which is what bootstrap resampling produces. With integer weights the weighted class counts are exact, so ties between splits are resolved exactly as in scikit-learn.
+- **`export_text`.** The whole tree is printed, while scikit-learn's version truncates below depth 10 by default, and a single-class tree prints its label where scikit-learn prints the index `0`. Otherwise the output is identical.
 - **Missing values.** `NaN` in `X` raises `ValueError`; scikit-learn routes missing values to a learned child. Supporting them would add a second choice per split that the gain-weighted sampling would also have to weight.
 
 ## License
