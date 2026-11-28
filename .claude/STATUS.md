@@ -28,17 +28,16 @@
   - Corregido: el desempate de la fase 1 **no** es el límite α → ∞ del sorteo plano (uniforme entre atributos empatados contra uniforme entre cortes empatados). Ahora es parte de la pregunta 5 de `docs/open-questions.md`.
   - Criterio de la capa 3 fijado: diferencia pareada dentro de 3 errores estándar → `0006`.
   - Rutas del `.venv` para Linux/macOS y Windows, raíz del repo en la spec y paso `max(mss, 2·msl)` en la spec §2.
-  - CI: `actions/checkout@v5` y `astral-sh/setup-uv@v7` (Node 24). **Falta comprobar que el CI quede en verde después del push.**
+  - CI: `actions/checkout@v5` y `astral-sh/setup-uv@v7` (Node 24). En verde y sin el aviso de Node 20.
 
-- **M1 (2026-11-28):** `_criterion.py` (Gini idéntico bit a bit al de sklearn), `_splitter.py` (`CandidateSplits` con todos los cortes, `max_features` y atributos constantes como en `node_split_best`) y `_selector.py` (`SplitSelector`, `BestSplitSelector`). Tests contra fuerza bruta y contra stumps de sklearn con `d = 1`. Cobertura 99–100 %.
+- **M1 cerrado (2026-11-28), CI en verde:** `_criterion.py` (Gini idéntico bit a bit al de sklearn), `_splitter.py` (`CandidateSplits` con todos los cortes, `max_features` y atributos constantes como en `node_split_best`) y `_selector.py` (`SplitSelector`, `BestSplitSelector`). Tests contra fuerza bruta y contra stumps de sklearn con `d = 1`. Cobertura 99–100 %.
   - Del `/code-review` quedaron **sin aplicar a propósito**: (a) el splitter no valida que `idx` no esté vacío ni que los pesos sean enteros y positivos: le toca al builder y a `fit` en el M2, que tienen que garantizarlo y testearlo; (b) la matriz one-hot se rearma por atributo: optimización para el M5, no antes del M3.
 
 ## Pendiente, en orden
 
-1. **Hacer push y comprobar el CI** (primera corrida con las actions nuevas y con el código del M1).
-2. **Implementar la fase 1:** M2 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
-3. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
-4. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
+1. **Implementar la fase 1:** M2 → M5, según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
+2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
+3. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
 
 ## Cómo retomar en otra computadora
 
