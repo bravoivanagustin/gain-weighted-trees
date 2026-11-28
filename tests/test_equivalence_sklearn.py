@@ -5,7 +5,9 @@
    same rule as sklearn, checked node by node with sklearn stumps.
 3. max_features < d: test accuracy matches sklearn's in distribution.
 
-The full grids are marked ``slow``; a representative subset runs by default.
+Everything runs by default (about a minute). The full grids are marked ``slow`` so a
+quick iteration can skip them with ``-m "not slow"``; the remaining subset covers every
+value of every hyperparameter.
 """
 
 import itertools
@@ -122,6 +124,7 @@ def test_layer1_identical_tree_with_one_feature(
     np.testing.assert_allclose(a.value, b.value[:, 0, :], rtol=0, atol=1e-12)
     np.testing.assert_allclose(ours.predict_proba(X_test), ref.predict_proba(X_test), atol=1e-12)
     np.testing.assert_array_equal(ours.predict(X_test), ref.predict(X_test))
+    # TODO(M4): compare feature_importances_ here too (spec §7.2, layer 1).
 
 
 # --- layer 2: node-by-node oracle with several features ---------------------------------
@@ -148,6 +151,17 @@ def split_gain(t, node):
     return t.impurity[node] - (w[left] * t.impurity[left] + w[right] * t.impurity[right]) / w[node]
 
 
+def improvement(t, node, weighted_n_samples):
+    """sklearn's ``impurity_improvement`` of the split at ``node``, from a tree's arrays."""
+    left, right = t.children_left[node], t.children_right[node]
+    wn = t.weighted_n_node_samples
+    return (wn[node] / weighted_n_samples) * (
+        t.impurity[node]
+        - wn[right] / wn[node] * t.impurity[right]
+        - wn[left] / wn[node] * t.impurity[left]
+    )
+
+
 def check_node_by_node(X, y, w, params):
     X = np.asarray(X, dtype=np.float32)
     w = np.ones(len(y)) if w is None else w
@@ -168,8 +182,17 @@ def check_node_by_node(X, y, w, params):
             depth[tree.children_left[node]] = depth[tree.children_right[node]] = depth[node] + 1
 
     rows_of = node_rows(tree, X, np.flatnonzero(w > 0))
+    min_impurity_decrease = params["min_impurity_decrease"]
     for node, rows in enumerate(rows_of):
+        # Every node, leaves before the search included: counts, weight, value and
+        # impurity recomputed from the rows that reach it, independently of our code.
         assert len(rows) == tree.n_node_samples[node]
+        wcounts = np.bincount(y_enc[rows], weights=w[rows], minlength=tree.value.shape[1])
+        assert tree.weighted_n_node_samples[node] == w[rows].sum()
+        p = wcounts / wcounts.sum()
+        np.testing.assert_allclose(tree.value[node], p, rtol=0, atol=1e-12)
+        np.testing.assert_allclose(tree.impurity[node], (p * (1 - p)).sum(), rtol=0, atol=1e-12)
+
         is_leaf = tree.children_left[node] == TREE_LEAF
         stopped_before_search = (
             (max_depth is not None and depth[node] >= max_depth)
@@ -193,19 +216,18 @@ def check_node_by_node(X, y, w, params):
             # Either no valid split, or the best one fails min_impurity_decrease.
             if s.node_count == 1:
                 continue
-            left, right = s.children_left[0], s.children_right[0]
-            wn = s.weighted_n_node_samples
-            improvement = (wn[0] / weighted_n_samples) * (
-                s.impurity[0]
-                - wn[right] / wn[0] * s.impurity[right]
-                - wn[left] / wn[0] * s.impurity[left]
-            )
-            assert improvement + EPSILON < params["min_impurity_decrease"], (
-                f"leaf {node} has a split that sklearn would take"
-            )
+            # TIE_ATOL: the stump may take another tied split, whose improvement can differ
+            # from ours in the last bits right at the boundary.
+            assert (
+                improvement(s, 0, weighted_n_samples) + EPSILON < min_impurity_decrease + TIE_ATOL
+            ), f"leaf {node} has a split that sklearn would take"
             continue
 
         assert s.node_count == 3, f"node {node} split but sklearn's stump does not"
+        assert (
+            improvement(tree, node, weighted_n_samples) + EPSILON
+            >= min_impurity_decrease - TIE_ATOL
+        ), f"node {node} split although its improvement is below min_impurity_decrease"
         np.testing.assert_allclose(split_gain(tree, node), split_gain(s, 0), rtol=0, atol=TIE_ATOL)
         candidates = node_candidate_splits(
             X,
