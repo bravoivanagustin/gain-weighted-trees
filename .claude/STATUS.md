@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-11-28. Actualizar este archivo al terminar cada sesión de trabajo.
+Última actualización: 2026-12-01. Actualizar este archivo al terminar cada sesión de trabajo.
 
 ## Dónde está cada cosa
 
@@ -9,7 +9,7 @@
 | `CLAUDE.md` | Qué es el proyecto, invariantes, convenciones. Leerlo siempre primero |
 | `.claude/specs/00-roadmap.md` | Plan maestro de las 4 fases, estado de cada hito, forma de trabajo, riesgos |
 | `.claude/specs/01-cart-tree.md` | Spec completa de la fase 1 (la actual) |
-| `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0006) |
+| `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0007) |
 | `docs/open-questions.md` | Preguntas abiertas de las fases 2–4 |
 | `README.md` | Cara pública, en inglés, con "Known differences from scikit-learn" |
 
@@ -39,13 +39,15 @@
 - **M3 cerrado (2026-11-28):** `tests/test_equivalence_sklearn.py` con las tres capas de §7.2 y la grilla completa; corre entero por defecto (~1 min en total); `-m "not slow"` deja un subconjunto que cubre todos los valores de cada hiperparámetro. Verificado con mutaciones: romper la poda por `min_impurity_decrease`, elegir el peor corte, desempatar al umbral mayor o calcular `value` sin pesos hace fallar tests (la capa 2 sola detecta las de poda y `value`).
   - Del `/code-review` quedaron sin aplicar: (a) la resolución de `min_samples_*` está duplicada en el test, pero un error ahí lo detecta la capa 1, que usa fracciones y pesos con ceros contra sklearn directamente; (b) el test de accuracy de train en árboles completos es débil (casi siempre da 1.0), pero lo pide la spec; (c) el helper que recorre el árbol en el test se deja independiente de `apply` a propósito.
 - **M4 cerrado (2026-11-28):** `feature_importances_` (`Tree.compute_feature_importances(normalize=True)`, misma firma que sklearn; `Tree` guarda `n_features`) y `export_text` en `export.py`. Diferencias de `export_text` con sklearn, documentadas en el README: imprime el árbol entero (sklearn trunca debajo de la profundidad 10) y con una sola clase imprime la etiqueta (sklearn imprime el índice 0).
+- **M5 cerrado (2026-12-01), fase 1 terminada:** `benchmarks/bench_fit.py` (mediana de 5 corridas contra sklearn; `--quick` para el test de humo, sin objetivos). Los tres objetivos de §8 se cumplen: `fit` de breast_cancer 0.07–0.17 s (el margen más chico), `fit` de 10 000×20 1.6–2.4 s, `predict` de 100 000 filas 0.03–0.06 s; de 3 a 14 veces más lento que sklearn. El 89 % del `fit` está en `_feature_splits`, repartido en muchas operaciones chicas de numpy. **No se optimiza** → `0007`: las optimizaciones postergadas del M1–M2 se reconsideran con el bosque medido y el presupuesto de la pregunta 7 (referencia: ~0.5 s por árbol con `max_features="sqrt"` en 10 000×20, ~50 s por bosque de 100 árboles). README con ejemplo de uso y tablas de equivalencia y benchmark.
+  - Del `/code-review` se aplicaron todos los hallazgos (todos sobre el benchmark): objetivo de `predict` atado al tamaño de §8 (`--quick` no evalúa objetivos), test de humo rápido y que verifica los números, corrida de calentamiento, ratio sin división por cero, `-OO`, tipos `Callable`, y rangos con fecha y commit en el README. El test de humo además era intermitente (`predict` de 1000 filas se imprimía como `0.000`): ahora usa 4 decimales.
 - **Menor:** `pyproject.toml` pide `uv_build>=0.10,<0.11` y uv avisa con versiones más nuevas (0.13 acá). Funciona; revisarlo cuando convenga.
 
 ## Pendiente, en orden
 
-1. **Terminar la fase 1:** M5 (benchmarks y optimizaciones postergadas) y la definición de terminado de §9 (README con ejemplo de uso y tabla de equivalencia/benchmark), según `01-cart-tree.md` §9 y las tareas de `00-roadmap.md`.
-2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`.
-3. **Después del M5:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7).
+1. **Decidir si se adopta la suite de skills `research@workbench`** (instalada el 2026-12-01: `research-framing`, `literature-scout`, `experiment-design`, `experiment-log`, `results-review`, etc.). Usa su propia carpeta `docs/project/`, que se superpone con `STATUS.md`, las specs, `docs/decisions/` y `docs/open-questions.md`: si se adopta, decidir qué se mueve y registrarlo como decisión.
+2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`. Conviene además buscar trabajo previo que muestree cortes según su ganancia.
+3. **Con el bosque de la fase 3 medido:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7) y, según eso, retomar las optimizaciones de `0007`.
 
 ## Cómo retomar en otra computadora
 
@@ -53,8 +55,9 @@
 git clone https://github.com/bravoivanagustin/gain-weighted-trees.git
 cd gain-weighted-trees
 uv sync               # instala Python 3.13 y las dependencias exactas de uv.lock
-uv run pytest         # tiene que dar 3670 tests en verde (~1 min)
+uv run pytest         # tiene que dar 3671 tests en verde (~1 min)
 uv run ruff check . && uv run ruff format --check .
+uv run python benchmarks/bench_fit.py   # tiempos contra sklearn (~1 min)
 ```
 
 Requisitos: `git` y `uv` (≥ 0.10). uv descarga Python 3.13 si no está instalado.

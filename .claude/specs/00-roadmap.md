@@ -6,7 +6,7 @@ Este documento es el plan maestro. Cubre las 4 fases con distinto nivel de detal
 
 | Fase | Objetivo | Spec | Condición para empezar | Estado |
 |---|---|---|---|---|
-| 1 | Árbol CART propio en numpy, verificado contra sklearn | `01-cart-tree.md` | — | M0–M4 hechos; M5 pendiente |
+| 1 | Árbol CART propio en numpy, verificado contra sklearn | `01-cart-tree.md` | — | **Terminada** (2026-12-01): M0–M5 hechos y definición de terminado de §9 cumplida |
 | 2 | `GainWeightedSelector(alpha)`, plano y en dos etapas | `02-gain-weighted-selector.md` (a escribir) | Fase 1 terminada; preguntas 1–5 de `docs/open-questions.md` resueltas | No empezada |
 | 3 | Bosque propio: bootstrap como pesos + `max_features` + selector | `03-forest.md` (a escribir) | Fase 2 terminada | No empezada |
 | 4 | Experimentos: sesgo, varianza y `ρ` en función de α, contra RF, ExtraTrees y Dietterich top-k | `04-experiments.md` (a escribir) | Fase 3 terminada y control "α → ∞ reproduce RF" en verde; preguntas 6–7 resueltas | No empezada |
@@ -22,7 +22,7 @@ Los hitos y su criterio de "terminado" están en `01-cart-tree.md` §9. Esta tab
 | M2 — builder, `fit`, `predict`, `predict_proba`, `apply` | Hecho (2026-11-28): 182 tests, cobertura 100 %, `/code-review` hecho | 1. tests del builder (§7.1), incluidas las propiedades con hypothesis; 2. `_tree.py` (arrays paralelos, §3) y el builder (§5.4); 3. validación de entrada y de `sample_weight` (§2); 4. tests de API (§7.3) → clasificador |
 | M3 — corrección contra sklearn | Hecho (2026-11-28): capas 1–3 en verde, grilla completa (3462 tests de equivalencia, ~50 s), `/code-review` hecho | 1. capa 1; 2. helper de muestras por nodo + capa 2; 3. capa 3 |
 | M4 — importancias, `export_text`, `get_depth`, `get_n_leaves` | Hecho (2026-11-28): importancias comparadas con sklearn en toda la grilla de la capa 1; `export_text` idéntico al de sklearn salvo dos diferencias documentadas en el README; `/code-review` hecho | — |
-| M5 — benchmarks | Pendiente | `benchmarks/bench_fit.py`; si no se cumplen los objetivos de §8, perfilar antes de optimizar |
+| M5 — benchmarks | Hecho (2026-12-01): los tres objetivos de §8 se cumplen, `/code-review` hecho, CI en verde. No se optimiza → `docs/decisions/0007` | `benchmarks/bench_fit.py`; si no se cumplen los objetivos de §8, perfilar antes de optimizar |
 
 ## Cómo se trabaja (confirmado el 2026-11-28)
 

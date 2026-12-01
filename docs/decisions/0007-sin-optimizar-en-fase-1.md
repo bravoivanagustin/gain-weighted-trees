@@ -7,15 +7,15 @@
 
 En el M1 y el M2 se postergaron varias optimizaciones hasta el M5: la matriz one-hot se rearma por atributo, el nodo calcula dos veces los conteos y el Gini (builder y splitter) y no se preordena `X`. §8 dice que se optimiza solo si no se alcanzan los objetivos, y antes hay que perfilar.
 
-Medición del 2026-12-01 (`benchmarks/bench_fit.py`, mediana de 5 corridas, aarch64 con 2 núcleos, Python 3.13, numpy 2.5, sklearn 1.8):
+Medición del 2026-12-01 (`benchmarks/bench_fit.py`, commit `59f8e3c`): rango de 5 corridas, cada una con la mediana de 5 repeticiones, en una VM aarch64 compartida de 2 núcleos (Python 3.13, numpy 2.5, sklearn 1.8):
 
 | Caso | Nuestro | sklearn | Objetivo |
 |---|---|---|---|
-| `fit` breast_cancer (569×30) | 0.069 s | 0.008 s | < 0.2 s |
-| `fit` `make_classification(10_000, 20)` | 1.61 s | 0.25 s | < 5 s |
-| `predict` de 100 000 filas | 0.032 s | 0.009 s | < 0.5 s |
+| `fit` breast_cancer (569×30) | 0.07–0.17 s | 0.008–0.013 s | < 0.2 s |
+| `fit` `make_classification(10_000, 20)` | 1.6–2.4 s | 0.25–0.57 s | < 5 s |
+| `predict` de 100 000 filas | 0.03–0.06 s | 0.009–0.016 s | < 0.5 s |
 
-Los tres objetivos se cumplen. El perfil del `fit` de 10 000×20 muestra que el 89 % del tiempo es `_feature_splits` (12 400 llamadas, una por nodo y atributo). Ese tiempo se reparte entre muchas operaciones chicas de numpy (`argsort`, `cumsum`, reducciones, `gini`), sin un cuello de botella único. Con `max_features="sqrt"`, como en un bosque, el mismo `fit` tarda 0.47 s.
+Los tres objetivos se cumplen en todas las corridas. El margen más chico es el de breast_cancer: en una corrida con la máquina cargada llegó a 0.17 s. El perfil del `fit` de 10 000×20 muestra que el 89 % del tiempo es `_feature_splits` (12 400 llamadas, una por nodo y atributo). Ese tiempo se reparte entre muchas operaciones chicas de numpy (`argsort`, `cumsum`, reducciones, `gini`), sin un cuello de botella único. Con `max_features="sqrt"`, como en un bosque, el mismo `fit` tarda 0.47 s.
 
 ## Decisión
 

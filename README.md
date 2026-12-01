@@ -49,15 +49,15 @@ With several features, trees can differ from scikit-learn's only where splits ar
 
 ## Performance
 
-`uv run python benchmarks/bench_fit.py` (median of 5 runs, Python 3.13, NumPy 2.5, aarch64 with 2 cores):
+`uv run python benchmarks/bench_fit.py` prints the median of 5 runs for each case. The ranges below are over 5 such runs on 2026-12-01 (commit `59f8e3c`; Python 3.13, NumPy 2.5, scikit-learn 1.8, a shared aarch64 VM with 2 cores, so timings are noisy):
 
 | Case | gwtree | scikit-learn | Target |
 |---|---|---|---|
-| `fit` breast_cancer (569×30) | 0.069 s | 0.008 s | < 0.2 s |
-| `fit` `make_classification(10_000, 20)` | 1.61 s | 0.25 s | < 5 s |
-| `predict` 100,000 rows | 0.032 s | 0.009 s | < 0.5 s |
+| `fit` breast_cancer (569×30) | 0.07–0.17 s | 0.008–0.013 s | < 0.2 s |
+| `fit` `make_classification(10_000, 20)` | 1.6–2.4 s | 0.25–0.57 s | < 5 s |
+| `predict` 100,000 rows | 0.03–0.06 s | 0.009–0.016 s | < 0.5 s |
 
-The tree is pure NumPy and 3–9× slower than scikit-learn's Cython. The splitter returns every candidate split of a node, not only the best one, because the gain-weighted selectors need all of them.
+The tree is pure NumPy and roughly 3–14× slower than scikit-learn's Cython. The splitter returns every candidate split of a node, not only the best one, because the gain-weighted selectors need all of them.
 
 ## Development
 

@@ -1,7 +1,9 @@
 """Fit and predict times against sklearn (spec 01, §8).
 
-Prints the median of ``--repeats`` runs for each case, sklearn's time and the target.
-Exits with status 1 if a target is missed, so it can gate a check.
+Prints the median of ``--repeats`` runs for each case (after one warm-up run), sklearn's
+time and the target. Exits with status 1 if a target is missed, so it can gate a check.
+``--quick`` shrinks the data to check that the script runs; targets are not evaluated then,
+because they are defined for the sizes in §8.
 
     uv run python benchmarks/bench_fit.py
 """
@@ -10,6 +12,7 @@ import argparse
 import platform
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -19,16 +22,20 @@ from sklearn.tree import DecisionTreeClassifier as SkDecisionTreeClassifier
 
 from gwtree import DecisionTreeClassifier
 
+FULL_SIZES = {"fit_rows": 10_000, "predict_rows": 100_000}
+QUICK_SIZES = {"fit_rows": 500, "predict_rows": 1_000}
+
 
 @dataclass
 class Case:
     name: str
-    target: float  # seconds, for our implementation
-    run_ours: object  # () -> None
-    run_sklearn: object
+    target: float  # seconds, for our implementation, at the sizes in FULL_SIZES
+    run_ours: Callable[[], object]
+    run_sklearn: Callable[[], object]
 
 
 def median_time(fn, repeats):
+    fn()  # warm-up: lazy imports and first-touch memory stay out of the measurement
     times = []
     for _ in range(repeats):
         start = time.perf_counter()
@@ -37,9 +44,9 @@ def median_time(fn, repeats):
     return float(np.median(times))
 
 
-def build_cases(predict_rows):
+def build_cases(fit_rows, predict_rows):
     X_bc, y_bc = load_breast_cancer(return_X_y=True)
-    X_mc, y_mc = make_classification(n_samples=10_000, n_features=20, random_state=0)
+    X_mc, y_mc = make_classification(n_samples=fit_rows, n_features=20, random_state=0)
     X_pred, _ = make_classification(n_samples=predict_rows, n_features=20, random_state=1)
 
     ours_mc = DecisionTreeClassifier(random_state=0).fit(X_mc, y_mc)
@@ -53,7 +60,7 @@ def build_cases(predict_rows):
             lambda: SkDecisionTreeClassifier(random_state=0).fit(X_bc, y_bc),
         ),
         Case(
-            "fit make_classification (10000x20)",
+            f"fit make_classification ({fit_rows}x20)",
             5.0,
             lambda: DecisionTreeClassifier(random_state=0).fit(X_mc, y_mc),
             lambda: SkDecisionTreeClassifier(random_state=0).fit(X_mc, y_mc),
@@ -68,10 +75,11 @@ def build_cases(predict_rows):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Fit and predict times against sklearn.")
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--predict-rows", type=int, default=100_000)
+    parser.add_argument("--quick", action="store_true", help="small data, no targets (smoke test)")
     args = parser.parse_args(argv)
+    sizes = QUICK_SIZES if args.quick else FULL_SIZES
 
     print(
         f"python {platform.python_version()}, numpy {np.__version__}, "
@@ -81,15 +89,17 @@ def main(argv=None):
     print(header)
     print("-" * len(header))
     all_ok = True
-    for case in build_cases(args.predict_rows):
+    for case in build_cases(**sizes):
         ours = median_time(case.run_ours, args.repeats)
         ref = median_time(case.run_sklearn, args.repeats)
-        ok = ours < case.target
-        all_ok &= ok
-        print(
-            f"{case.name:<38} {ours:>10.3f} {ref:>12.4f} {ours / ref:>7.0f}x "
-            f"{case.target:>7.1f}s  {'yes' if ok else 'NO'}"
-        )
+        ratio = f"{ours / ref:.1f}x" if ref > 0 else "-"
+        if args.quick:
+            target, verdict = "-", "-"
+        else:
+            ok = ours < case.target
+            all_ok &= ok
+            target, verdict = f"{case.target:.1f}s", "yes" if ok else "NO"
+        print(f"{case.name:<38} {ours:>10.4f} {ref:>12.4f} {ratio:>8} {target:>8}  {verdict}")
     return 0 if all_ok else 1
 
 
