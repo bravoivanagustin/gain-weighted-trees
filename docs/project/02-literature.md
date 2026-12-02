@@ -77,7 +77,7 @@ updated: 2026-12-02
 ### R4 — Multinomial random forest (Bai et al., 2022)
 - Source ID: DOI:10.1016/j.patcog.2021.108331
 - BibKey: bai2022multinomial
-- Verified: 2026-12-02 via Semantic Scholar (metadatos y resumen) y texto completo de arXiv:1903.04003v3, que Semantic Scholar da como copia abierta; repositorio oficial del código. El texto de ScienceDirect no se pudo leer.
+- Verified: 2026-12-02 via Semantic Scholar (metadatos y resumen) y texto completo de arXiv:1903.04003v3, que Semantic Scholar da como copia abierta; repositorio oficial del código (github.com/jiawangbai/Multinomial-Random-Forest, commit 6378b99, leído el 2026-12-02: la regla de selección coincide con el paper; ver decisión 0013). El texto de ScienceDirect no se pudo leer.
 - Relevant to: Q1, H1.1, H1.2
 - Role: method
 - Task: clasificación con un RF consistente y con privacidad diferencial.

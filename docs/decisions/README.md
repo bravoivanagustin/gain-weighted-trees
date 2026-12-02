@@ -18,3 +18,4 @@ Formato: `NNNN-titulo-corto.md`, numeración correlativa. Una decisión no se bo
 | [0010](0010-cortes-con-ganancia-cero.md) | Con todas las ganancias en 0 se elige como la fase 1; si hay positivas, las nulas no se sortean; T → ∞ no es ExtraTrees | Aceptada |
 | [0011](0011-temperatura-cero-y-tolerancia.md) | T = 0 es `BestSplitSelector` (control exacto contra la fase 1); ganancias ≤ 1e-12 cuentan como 0 | Aceptada |
 | [0012](0012-filtrar-cortes-por-min-impurity-decrease.md) | Con `min_impurity_decrease > 0`, el selector solo ve los cortes que lo cumplen | Aceptada |
+| [0013](0013-fidelidad-de-dietterich-y-multinomial-rf.md) | Dietterich solo sortea entre cortes con ganancia positiva; Multinomial RF sigue al código oficial salvo con todas las ganancias nulas | Aceptada |

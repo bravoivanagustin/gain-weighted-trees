@@ -8,7 +8,7 @@ La fase 1 dejó un árbol CART verificado contra sklearn con la elección del co
 2. **`DietterichSelector`**: uniforme entre los k mejores cortes (R3 en `docs/project/02-literature.md`).
 3. **`MultinomialSelector`**: el sorteo en dos etapas de Multinomial RF (R4, R6).
 
-Las decisiones que fijan el diseño son [0008](../../docs/decisions/0008-softmax-normalizado-por-el-maximo.md) (familia y normalización), [0009](../../docs/decisions/0009-sorteo-plano-sin-corregir-umbrales.md) (sorteo plano y diagnóstico), [0010](../../docs/decisions/0010-cortes-con-ganancia-cero.md) (ganancia 0) y [0011](../../docs/decisions/0011-temperatura-cero-y-tolerancia.md) (T = 0 y tolerancia). Esta spec dice **qué** hace el código; las decisiones dicen por qué no se hizo otra cosa.
+Las decisiones que fijan el diseño son [0008](../../docs/decisions/0008-softmax-normalizado-por-el-maximo.md) (familia y normalización), [0009](../../docs/decisions/0009-sorteo-plano-sin-corregir-umbrales.md) (sorteo plano y diagnóstico), [0010](../../docs/decisions/0010-cortes-con-ganancia-cero.md) (ganancia 0), [0011](../../docs/decisions/0011-temperatura-cero-y-tolerancia.md) (T = 0 y tolerancia) y [0013](../../docs/decisions/0013-fidelidad-de-dietterich-y-multinomial-rf.md) (fidelidad de los métodos de comparación). Esta spec dice **qué** hace el código; las decisiones dicen por qué no se hizo otra cosa.
 
 ### No-objetivos (fase 2)
 - **Bosque, bootstrap y métricas** (`ρ`, fuerza, varianza): fase 3 y 4.
@@ -32,6 +32,8 @@ tests/
 ├── candidates.py                    # make_candidates compartido
 ├── test_selector.py                 # BestSplitSelector
 ├── test_gain_weighted_selector.py   # §6.1 de GainWeightedSelector (uno por selector)
+├── test_dietterich_selector.py      # §6.1 de DietterichSelector
+├── test_multinomial_selector.py     # §6.1 de MultinomialSelector
 ├── test_selector_sampling.py        # §6.2 (frecuencias empíricas)
 └── test_tree_builder.py             # + §6.3
 ```
@@ -97,20 +99,25 @@ El orden top-k → top-p es el de los LLM. Con `top_k=None, top_p=None` no hay t
 Uniforme entre los `k` candidatos de mayor ganancia dentro de `P` (desempate §2); si `|P| < k`, uniforme sobre `P`. Selección plana: cada umbral es un candidato, como en R3.
 
 - `k` entero ≥ 1. `k = 1` → `BestSplitSelector` (§2).
-- **Diferencias con R3**, que van al paper: Dietterich usa C4.5 con gain ratio ≥ 0 y sin bootstrap; acá es Gini, ganancia > 0 y lo que el bosque decida en la fase 3.
+- **Fuente:** preprint del autor, §1: *"computes the 20 best splits (among those with non-negative information gain ratio) and then chooses uniformly randomly among them"*. No hay código público.
+- **Reglas nuestras** ([0013](../../docs/decisions/0013-fidelidad-de-dietterich-y-multinomial-rf.md)): solo ganancia > 0 (R3 admite gain ratio = 0); `|P| < k` y los empates no están en R3.
+- **Diferencias con R3**, que van al paper (lista completa en 0013): C4.5 con gain ratio y cortes múltiples, poda, sin bootstrap; acá es Gini, cortes binarios y lo que el bosque decida en la fase 3.
 
 ### 4.3 `MultinomialSelector(b1=10.0, b2=10.0)`
 
-Dos etapas, como R4 (§"Method" en `02-literature.md`), sobre **todos** los candidatos del nodo, incluidos los de ganancia nula, como en el original:
+Dos etapas, como R4 (§"Method" en `02-literature.md`; código oficial `github.com/jiawangbai/Multinomial-Random-Forest`, commit `6378b99`, `Tree.py` y `utils.py`), sobre **todos** los candidatos del nodo, incluidos los de ganancia nula, como en el original. Las ganancias ≤ `ZERO_GAIN` se toman como 0 (0013).
 
 1. Para cada atributo `j` presente: `G_j = max` de sus ganancias. `Î_j = (G_j − min G) / (max G − min G)` entre atributos. Atributo con `softmax((b1/2) · Î)`.
 2. Dentro del atributo elegido: `Î_i` = min-max de las ganancias de sus umbrales. Umbral con `softmax((b2/2) · Î)`.
-3. Si `max == min` en una etapa (incluye un solo atributo o un solo umbral), esa etapa es uniforme.
+3. Si `max − min ≤ ZERO_GAIN` en una etapa (incluye un solo atributo o un solo umbral), esa etapa es uniforme. El código oficial usa `max == min`; la tolerancia es nuestra (0013).
+4. **RNG:** dos `rng.random()`, primero el atributo (atributos en orden de primera aparición en el orden canónico) y después el umbral (orden canónico dentro del atributo), cada una invirtiendo la acumulada como en §2.
 
 - `b1`, `b2` reales ≥ 0 y finitos. `b1 = b2 = 0` → uniforme por atributo y después uniforme por umbral.
 - Si **todas** las ganancias son nulas → `BestSplitSelector` (§2), igual que los otros: sin esto el bosque no reproduciría a RF en esos nodos.
 - `probabilities` devuelve la probabilidad conjunta `p(atributo) · p(umbral | atributo)`.
 - No hay límite voraz exacto: `b → ∞` reparte entre empatados. El control contra RF se hace con `GainWeightedSelector(temperature=0)`, no con este.
+- **Factor `B/2`**, como R4 y su código; R6 escribe `softmax(B·Î)`, así que sus valores equivalen a la mitad de los nuestros (0013).
+- **Diferencias con R4** fuera del selector (sin bootstrap ni `max_features`, mitad de los datos para la estructura, parada por puntos de estimación, cortes "igual a" en atributos discretos): ver 0013 y los no-objetivos (§0).
 
 ---
 
@@ -181,5 +188,5 @@ El costo del selector es chico frente al splitter. En `benchmarks/bench_fit.py` 
 
 - Por hitos y en orden; no avanzar con tests rojos.
 - No tocar el builder más allá de §3 y §5, ni el splitter más allá de §3.
-- Si algo de esta spec contradice una decisión (0008–0011), gana la decisión y se corrige la spec; si hay que cambiar una decisión, se escribe una nueva que la reemplace.
+- Si algo de esta spec contradice una decisión (0008–0013), gana la decisión y se corrige la spec; si hay que cambiar una decisión, se escribe una nueva que la reemplace.
 - Ninguno de estos selectores se evalúa mirando accuracy en datos reales durante esta fase: los tests son de corrección. Mirar resultados de bosques recién en la fase 4.
