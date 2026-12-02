@@ -8,8 +8,9 @@
 |---|---|
 | `CLAUDE.md` | Qué es el proyecto, invariantes, convenciones. Leerlo siempre primero |
 | `.claude/specs/00-roadmap.md` | Plan maestro de las 4 fases, estado de cada hito, forma de trabajo, riesgos |
-| `.claude/specs/01-cart-tree.md` | Spec completa de la fase 1 (la actual) |
-| `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0007) |
+| `.claude/specs/01-cart-tree.md` | Spec de la fase 1 (terminada) |
+| `.claude/specs/02-gain-weighted-selector.md` | Spec de la fase 2 (la actual): selectores aleatorios |
+| `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0011) |
 | `docs/open-questions.md` | Preguntas abiertas de las fases 2–4 |
 | `README.md` | Cara pública, en inglés, con "Known differences from scikit-learn" |
 | `docs/project/` | Documentos de investigación de la suite `research` (brief, preguntas, literatura, datos, diseño, log, crónica). Excepciones locales en `CLAUDE.md` |
@@ -43,11 +44,12 @@
 - **M5 cerrado (2026-12-01), fase 1 terminada:** `benchmarks/bench_fit.py` (mediana de 5 corridas contra sklearn; `--quick` para el test de humo, sin objetivos). Los tres objetivos de §8 se cumplen: `fit` de breast_cancer 0.07–0.17 s (el margen más chico), `fit` de 10 000×20 1.6–2.4 s, `predict` de 100 000 filas 0.03–0.06 s; de 3 a 14 veces más lento que sklearn. El 89 % del `fit` está en `_feature_splits`, repartido en muchas operaciones chicas de numpy. **No se optimiza** → `0007`: las optimizaciones postergadas del M1–M2 se reconsideran con el bosque medido y el presupuesto de la pregunta 7 (referencia: ~0.5 s por árbol con `max_features="sqrt"` en 10 000×20, ~50 s por bosque de 100 árboles). README con ejemplo de uso y tablas de equivalencia y benchmark.
   - Del `/code-review` se aplicaron todos los hallazgos (todos sobre el benchmark): objetivo de `predict` atado al tamaño de §8 (`--quick` no evalúa objetivos), test de humo rápido y que verifica los números, corrida de calentamiento, ratio sin división por cero, `-OO`, tipos `Callable`, y rangos con fecha y commit en el README. El test de humo además era intermitente (`predict` de 1000 filas se imprimía como `0.000`): ahora usa 4 decimales.
 - **Suite de investigación adoptada (2026-12-02):** plugins `research` y `repo` (workbench). `docs/project/` con `CONVENTIONS.md` (copia sin cambios), brief v0.1 activo y log. Decidido: Conventional Commits desde ahora, crónica con `project-chronicle`, decisiones siguen en `docs/decisions/`, commits directos en `main`; la spec 04 se reemplaza por `docs/project/04-design.md`; resultados en `runs/` + `log.md`. `.gitignore` versiona `data/manifest.json` y `runs/*/meta.json`.
+- **Framing y diseño de la fase 2 (2026-12-02):** preguntas de investigación congeladas (v1.0; Q2 descartada, Multinomial RF como comparación), literatura activa. Preguntas abiertas 1–5 resueltas → `0008` (softmax sobre `g/g_max`; secundaria con la fracción de peso del nodo), `0009` (sorteo plano, diagnóstico por nodo, corrección por umbrales como último recurso), `0010` (ganancia 0), `0011` (T = 0 es `BestSplitSelector`, tolerancia 1e-12). Spec `02-gain-weighted-selector.md` escrita.
 - **Menor:** `pyproject.toml` pide `uv_build>=0.10,<0.11` y uv avisa con versiones más nuevas (0.13 acá). Funciona; revisarlo cuando convenga.
 
 ## Pendiente, en orden
 
-1. **Antes de la fase 2:** preguntas congeladas (v1.0, 2026-12-02) → resolver las preguntas 1–5 de `docs/open-questions.md` → escribir `02-gain-weighted-selector.md` (incluye los selectores de comparación Dietterich top-k y Multinomial RF).
+1. **Fase 2:** revisar la spec `02-gain-weighted-selector.md` (el usuario) y arrancar el M1 (`weight_fraction` + `GainWeightedSelector`).
 2. **Con el bosque de la fase 3 medido:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7) y, según eso, retomar las optimizaciones de `0007`.
 
 ## Cómo retomar en otra computadora
