@@ -1,0 +1,13 @@
+{
+  "purpose": "Calibrar la grilla de T de GainWeightedSelector (spec 02, §8). Árboles sueltos; no mide error ni rho.",
+  "datasets": [
+    {"name": "mc_clean", "n_samples": 2000, "n_features": 20, "n_informative": 5, "n_redundant": 5, "flip_y": 0.0, "class_sep": 1.0},
+    {"name": "mc_noisy", "n_samples": 2000, "n_features": 20, "n_informative": 5, "n_redundant": 5, "flip_y": 0.2, "class_sep": 0.7}
+  ],
+  "max_features": "sqrt",
+  "seeds": [0, 1, 2, 3, 4],
+  "temperatures": {
+    "max": [0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0],
+    "weight": [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
+  }
+}
