@@ -1,14 +1,14 @@
 ---
 doc: literature
 status: active
-version: "0.1"
+version: "0.2"
 updated: 2026-12-02
 ---
 
 # Literature
 
 ## Protocol
-- Questions covered: Q1 (principal), Q2, Q3
+- Questions covered: Q1 (principal), Q3 (Q2 se buscó y después se descartó, 2026-12-02)
 - Sources: Semantic Scholar, OpenAlex, arXiv (`scholar.py`); web para literatura gris
 - Time window: sin límite (los métodos base son de 1996–2006)
 - Include if: métodos de árboles o ensambles que eligen el corte de cada nodo de forma aleatoria con probabilidades que dependen de su calidad (ganancia, impureza, softmax, Boltzmann); métodos que aleatorizan la elección de cortes (Dietterich, ExtraTrees, top-k); análisis del compromiso fuerza–correlación o de sesgo-varianza en bosques; los baselines RF, ExtraTrees y Dietterich; sesgo de selección de variables con muchos umbrales (Q2); selección de atributos ponderada en RF (Q2).
@@ -64,7 +64,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1023/a:1007607513941
 - BibKey: dietterich2000experimental
 - Verified: 2026-12-02 via doi.org (BibTeX) y preprint del autor (texto completo; citas verificadas en el PDF).
-- Relevant to: Q1, H1.1, H1.2, Q2
+- Relevant to: Q1, H1.1, H1.2
 - Role: baseline
 - Task: clasificación; comparación de métodos de ensamble sobre C4.5.
 - Data: 33 dominios UCI; experimentos con ruido de etiquetas (0–20 %) en 9.
@@ -78,7 +78,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1016/j.patcog.2021.108331
 - BibKey: bai2022multinomial
 - Verified: 2026-12-02 via Semantic Scholar (metadatos y resumen) y texto completo de arXiv:1903.04003v3, que Semantic Scholar da como copia abierta; repositorio oficial del código. El texto de ScienceDirect no se pudo leer.
-- Relevant to: Q1, H1.1, H1.2, Q2, H2.1
+- Relevant to: Q1, H1.1, H1.2
 - Role: method
 - Task: clasificación con un RF consistente y con privacidad diferencial.
 - Data: 22 conjuntos UCI (101 a 67 557 filas) y segmentación de imágenes aéreas.
@@ -98,7 +98,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1186/s40537-023-00874-6
 - BibKey: chen2024datadriven
 - Verified: 2026-12-02 via Semantic Scholar (metadatos, J. Big Data vol. 11) y texto completo de arXiv:2211.15154; la página de Springer pide login.
-- Relevant to: Q1, H1.1, Q2, H2.1
+- Relevant to: Q1, H1.1
 - Role: method
 - Task: clasificación y regresión con un RF fuertemente consistente.
 - Data: 27 conjuntos UCI de clasificación y 20 de regresión.
@@ -140,7 +140,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1007/978-3-642-21557-5_9
 - BibKey: diezpastor2011grasp
 - Verified: 2026-12-02 via Semantic Scholar y repositorio de la Universidad de Burgos (metadatos); método solo desde fragmentos del resumen en buscadores.
-- Relevant to: Q1, H1.2, Q2
+- Relevant to: Q1, H1.2
 - Role: method
 - Task: clasificación con ensambles de árboles.
 - Data: no establecido.
@@ -168,7 +168,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1145/3337064
 - BibKey: fletcher2019decision
 - Verified: 2026-12-02 via doi.org (BibTeX) y HTML de arXiv:1611.01919v2 (pre-print aceptado).
-- Relevant to: Q1, Q2
+- Relevant to: Q1
 - Role: background
 - Task: revisión de árboles y bosques con privacidad diferencial.
 - Data: revisión; comparaciones en 7 conjuntos UCI.
@@ -196,7 +196,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1016/j.csda.2006.12.030
 - BibKey: strobl2007unbiased
 - Verified: 2026-12-02 via Crossref y preprint SFB 386 (texto completo).
-- Relevant to: Q2, H2.1, Q3
+- Relevant to: Q1, Q3
 - Role: background
 - Task: sesgo en la selección de variables de los árboles de clasificación.
 - Data: simulaciones (respuesta binaria, 5 predictores continuos, N=100, faltantes MCAR) y un conjunto veterinario.
@@ -210,7 +210,7 @@ updated: 2026-12-02
 - Source ID: DOI:10.1016/j.inffus.2010.11.004
 - BibKey: maudes2012random
 - Verified: 2026-12-02 via Semantic Scholar y Crossref (solo metadatos; no se leyó resumen ni texto).
-- Relevant to: Q2
+- Relevant to: Q1
 - Role: background
 - Task: clasificación con ensambles de árboles.
 - Data: desconocido.
@@ -276,8 +276,8 @@ updated: 2026-12-02
 - **Baselines a adoptar:** RF (R1) con `max_features="sqrt"`; ExtraTrees (R2) con K=√d, n_min=2, sin bootstrap, y una variante con bootstrap para separar los dos factores; Dietterich top-20 uniforme (R3) reimplementado sobre nuestro splitter con Gini; Multinomial RF (R4/R6) como baseline adicional, porque es el antecedente publicado más cercano; Ali (R7), que cae dentro de nuestra familia (α=1 con truncamiento relativo).
 - **Métricas a adoptar:** fuerza y ρ̄ de Breiman con estimadores OOB (R1) para las curvas de H1.2, y ρ(x), sesgo² y varianza de Louppe (R16) para H1.1, con el protocolo de R2 (muchos conjuntos de entrenamiento y un test fijo). Reportar el sesgo además de la varianza (R15).
 - **Sugerencias para research-framing (no se editaron las preguntas):**
-  1. El aporte de Q1 no puede ser "muestrear según la ganancia", que ya existe (R4, R6, R7, R11). Lo nuevo es el análisis del compromiso `ρ`–fuerza y la familia con temperatura y truncamiento. Conviene que H1.2 nombre a Multinomial RF (y a Ali, si se consigue) entre los métodos a superar, o que se agregue una hipótesis que lo compare.
-  2. Q2 (dos etapas) ya está implementado en R4/R6 con softmax min-max: Q2 deja de ser una idea nueva y pasa a ser una comparación con un método existente.
+  1. **Aplicado el 2026-12-02 (Multinomial RF en H1.2).** El aporte de Q1 no puede ser "muestrear según la ganancia", que ya existe (R4, R6, R7, R11). Lo nuevo es el análisis del compromiso `ρ`–fuerza y la familia con temperatura y truncamiento. Conviene que H1.2 nombre a Multinomial RF (y a Ali, si se consigue) entre los métodos a superar, o que se agregue una hipótesis que lo compare.
+  2. Q2 (dos etapas) ya está implementado en R4/R6 con softmax min-max: Q2 deja de ser una idea nueva y pasa a ser una comparación con un método existente. **Aplicado el 2026-12-02:** Q2 descartada y Multinomial RF sumado a Q1/H1.2.
   3. Q3 (máximos locales) no tiene antecedentes en lo encontrado.
   4. R2 ya observó que el mejor nivel de azar para el error de clasificación es mayor que para el error de las probabilidades: conviene fijar en el diseño cuál de los dos errores define "igual accuracy".
 

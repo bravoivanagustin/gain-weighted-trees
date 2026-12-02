@@ -8,3 +8,6 @@ Preguntas v0.1 activas. Q1 (principal, comparativa): si la familia de muestreo i
 
 ## 2026-12-02 NOTE (literature-scout)
 Literatura v0.1 activa: 17 referencias (16 activas, 1 duplicada), 2 rondas (búsqueda en OpenAlex y citas). Hallazgo principal: el muestreo de cortes según la ganancia ya existe (Ali 1995, R7; Multinomial RF, R4/R6; mecanismo exponencial, R11; GRASP, R9/R10) y Dietterich (R3) lo propuso como "an obvious next step"; nadie mide ρ, fuerza ni varianza para esa familia, ni usa temperatura sobre la ganancia cruda o top-k/top-p. Sugerencias para research-framing en la síntesis (Q2 ya implementada por R4/R6; agregar Multinomial RF a H1.2). Textos pendientes de conseguir: R7, R9, R10, R12, R14.
+
+## 2026-12-02 NOTE (research-framing)
+Preguntas v0.2: Q2 (sorteo en dos etapas) descartada porque Multinomial RF (R4, R6) ya la implementa; Multinomial RF pasa a ser método de comparación en Q1 y H1.2. Referencias de 02-literature.md reasignadas.
