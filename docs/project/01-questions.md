@@ -1,7 +1,7 @@
 ---
 doc: questions
-status: active
-version: "0.2"
+status: frozen
+version: "1.0"
 updated: 2026-12-02
 ---
 

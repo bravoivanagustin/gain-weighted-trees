@@ -11,3 +11,6 @@ Literatura v0.1 activa: 17 referencias (16 activas, 1 duplicada), 2 rondas (bús
 
 ## 2026-12-02 NOTE (research-framing)
 Preguntas v0.2: Q2 (sorteo en dos etapas) descartada porque Multinomial RF (R4, R6) ya la implementa; Multinomial RF pasa a ser método de comparación en Q1 y H1.2. Referencias de 02-literature.md reasignadas.
+
+## 2026-12-02 NOTE (research-framing)
+Preguntas congeladas en v1.0 por decisión del usuario, después de literature-scout y antes de entrenar ningún bosque. Desde ahora los cambios van a `## Deviations` de `01-questions.md`. Activas: Q1 (H1.1, H1.2) principal y Q3 (H3.1) secundaria; Q2 descartada.
