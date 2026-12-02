@@ -15,7 +15,7 @@ docs_language: es
 Reducir la varianza de Random Forest cambiando cómo cada árbol elige sus cortes: en lugar de tomar siempre el de mayor ganancia, sortear el corte con probabilidad ponderada por su ganancia (por ejemplo `p ∝ gain^α`). Importa porque `max_features` agrega azar por ranking sin tener en cuenta *cuánto* mejor es un corte que otro, y la varianza del ensamble depende de la correlación entre árboles (`ρσ² + (1−ρ)σ²/B`). *(del material existente)*
 
 ## Context
-Proyecto personal, iniciado el 2026-11-15. La fase 1 está terminada (2026-12-01): un árbol CART propio en numpy con selector de cortes intercambiable, verificado nodo por nodo contra `sklearn.tree.DecisionTreeClassifier` 1.8. Siguen las fases 2 (`GainWeightedSelector`), 3 (bosque propio) y 4 (experimentos), según `.claude/specs/00-roadmap.md`. *(del material existente)*
+Proyecto personal que viene de una idea propia, iniciado el 2026-11-15. La fase 1 está terminada (2026-12-01): un árbol CART propio en numpy con selector de cortes intercambiable, verificado nodo por nodo contra `sklearn.tree.DecisionTreeClassifier` 1.8. Siguen las fases 2 (`GainWeightedSelector`), 3 (bosque propio) y 4 (experimentos), según `.claude/specs/00-roadmap.md`. *(del material existente)*
 
 ## Deliverable
 Un paper.
