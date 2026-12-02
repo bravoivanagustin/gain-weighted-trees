@@ -18,12 +18,12 @@
 
 - **Fase 1 terminada** (2026-12-01): árbol CART verificado contra sklearn en tres capas.
 - **Investigación:** preguntas congeladas en v1.0 (Q1 principal, Q3 secundaria; Q2 descartada), literatura activa.
-- **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`. Piloto de calibración de T hecho (E001 en `docs/project/log.md`; la grilla de T se fija en experiment-design).
+- **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`. Piloto de calibración de T hecho (E001 en `docs/project/log.md`; la grilla de T se fija en experiment-design). M2 hecho (`DietterichSelector`, `MultinomialSelector`, fidelidad a los originales → `0013`), revisado con `/code-review`.
 
 ## Próximo paso
 
-1. M2: `DietterichSelector` y `MultinomialSelector` (spec 02, §4.2–4.3 y §6), con `/code-review` al cerrar.
-2. M3: diagnóstico por nodo e integración. M4: benchmark, README y exports.
+1. M3: diagnóstico por nodo (`n_candidates`, `n_feature_candidates`, spec 02 §5) y lo que falte de integración (§6.3).
+2. M4: benchmark, README y ejemplo de uso. Con eso cierra la fase 2.
 
 Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
 
@@ -38,7 +38,7 @@ Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) e
 git clone https://github.com/bravoivanagustin/gain-weighted-trees.git
 cd gain-weighted-trees
 uv sync               # instala Python 3.13 y las dependencias exactas de uv.lock
-uv run pytest         # tiene que dar 3739 tests en verde (~1 min)
+uv run pytest         # tiene que dar 3853 tests en verde (~1 min)
 uv run ruff check . && uv run ruff format --check .
 uv run python benchmarks/bench_fit.py   # tiempos contra sklearn (~1 min)
 ```
