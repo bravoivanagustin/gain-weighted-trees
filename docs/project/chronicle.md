@@ -10,8 +10,8 @@
   - Preguntas abiertas de diseño 1–5 resueltas en las decisiones 0008–0011.
   - Spec 02 escrita, con T obligatoria y piloto de calibración planeado.
 - Follow-ups:
-  - [ ] Revisar la spec 02.
-  - [ ] M1: GainWeightedSelector.
+  - [x] Revisar la spec 02.
+  - [x] M1: GainWeightedSelector.
   - [ ] Piloto de calibración de T después del M1.
   - [ ] Conseguir el texto de Ali & Pazzani 1995 (R7).
   - [ ] Elegir datasets con criterio fijo (data-audit) antes de la fase 3.
