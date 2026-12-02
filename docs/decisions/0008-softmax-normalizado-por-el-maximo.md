@@ -29,3 +29,7 @@ Ejemplo con T = 0.05 y un corte con la mitad de la ganancia del otro: con 0.10 c
 - **Normalizar por la impureza del nodo padre:** conserva cuán bueno es el mejor corte en términos absolutos, pero mezcla ese efecto con el de la temperatura y T se interpreta peor. Queda en el parking lot como variante exploratoria.
 - **Solo `gain^α`:** no tiene top-p natural y no permite la variante con `n_t`.
 - **Probar varias normalizaciones y quedarse con la mejor:** es ajustar mirando resultados.
+
+## Nota posterior (2026-12-02, piloto E001)
+
+La justificación de "Contexto" es incorrecta en el mecanismo: con nuestra ganancia por nodo, `g_max` **no** baja con la profundidad (en E001 sube de 0.03–0.06 en la raíz a 0.10–0.21 a profundidad ≥ 6). Lo que baja es el peso del nodo (`weight_fraction`, de 1 a ~0.005). La decisión no cambia: `g_max` igual varía entre nodos (un factor 4–8), y dividir por él sigue siendo lo que hace que T signifique lo mismo en todos los nodos. La variante secundaria (`scale="weight"`) es la que hace el sorteo más parejo abajo, como se buscaba.

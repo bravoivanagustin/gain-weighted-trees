@@ -1,0 +1,26 @@
+{
+  "id": "E001",
+  "title": "Piloto de calibraci\u00f3n de T (\u00e1rboles sueltos)",
+  "hypothesis": null,
+  "split": "train",
+  "kind": "pilot",
+  "kind_reasons": [
+    "no hypothesis",
+    "split is train, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag",
+    "no data/manifest.json (test split not frozen)"
+  ],
+  "started": "2026-12-02T21:20:15",
+  "commit": "d14a3f1",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/pilot_temperature.json",
+  "config_sha256": "e3e6cc980b3955ce49e65ef49f73e4044375a27560858404455a7f71ac6e6c8a",
+  "seeds": "0,1,2,3,4",
+  "command": "uv run python experiments/pilot_temperature.py experiments/configs/pilot_temperature.json runs/E001",
+  "allow_test_reason": null,
+  "closed": "2026-12-02T21:21:20",
+  "status": "completed",
+  "verdict": null
+}

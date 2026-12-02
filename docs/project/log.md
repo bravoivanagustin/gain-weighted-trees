@@ -17,3 +17,17 @@ Preguntas congeladas en v1.0 por decisión del usuario, después de literature-s
 
 ## 2026-12-02 NOTE (diseño de la fase 2)
 Variantes declaradas antes de ver resultados de bosques (`docs/decisions/0008`–`0011`, spec `.claude/specs/02-gain-weighted-selector.md`): familia principal softmax sobre `g/g_max` con temperatura, top-k y top-p; variante secundaria con `W_t/W_raíz · g`, que se reporta siempre y cuenta en el presupuesto de ajuste; normalización por la impureza del padre solo exploratoria; corrección por cantidad de umbrales solo como último recurso si Q1 y Q3 salen mal (exploratoria, como desvío). Selectores de comparación: Dietterich top-k (k = 20) y Multinomial RF. El rango de T no está calibrado: se fija con un piloto exploratorio de árboles sueltos después del M1 de la fase 2, sin mirar error ni ρ.
+
+## 2026-12-02 E001 — Piloto de calibración de T (árboles sueltos)
+- Hypothesis: none
+- Kind: pilot (no hypothesis; split is train, not test; 04-design.md not frozen; no design-v* git tag; no data/manifest.json (test split not frozen))
+- Split: train
+- Commit: d14a3f1
+- Config: experiments/configs/pilot_temperature.json (sha256 e3e6cc980b39)
+- Seeds: 0,1,2,3,4
+- Command: `uv run python experiments/pilot_temperature.py experiments/configs/pilot_temperature.json runs/E001`
+- Outputs: runs/E001/
+- Status: completed
+- Result: 140 árboles (2 datasets sintéticos × 14 configuraciones × 5 semillas), 73 132 nodos internos, max_features=sqrt, sin predecir. Candidatos por nodo (mediana): ~8000 en la raíz, ~2400 a profundidad 1-2, ~300 a 3-5, ~70 a 6-9. Candidatos efectivos 1/Σp² en la raíz, scale=max: T=0.003 → 1.6-3.9; 0.01 → 16-44; 0.03 → 136-160; 0.1 → 494-619; 0.3 → ~2400-2800; 1 → ~7000 (casi uniforme). A profundidad 3-5: T≤0.03 → ~1; 0.1 → 4; 0.3 → 84-108. g_max (T=0) no baja con la profundidad: 0.03-0.06 en la raíz, 0.10-0.21 a profundidad ≥6; weight_fraction baja de 1 a ~0.005. scale=weight: T=1e-4 → 2-4 efectivos en todas las profundidades; 1e-3 → 73-162 en la raíz y 35-45 a 6-9 (casi todos). Tamaño: hasta T=0.1 (max) o 1e-4 (weight) igual que T=0 (194/370 hojas); con T=0.3 se duplica y con T=1 sube a 877-1141 hojas.
+- Interpretation: T=1 con scale=max es casi uniforme, como se sospechaba: el rango útil de scale=max es ~0.003-0.3 y el de scale=weight ~1e-5-1e-2. El supuesto de 0008 de que la ganancia baja con la profundidad es falso para nuestra ganancia por nodo (sube); lo que baja es el peso del nodo, así que scale=weight sí hace el sorteo más parejo abajo. Aun normalizando por g_max, la cantidad efectiva de candidatos depende mucho de la profundidad porque la raíz tiene miles de umbrales vecinos casi iguales (relevante para 0009 y Q3). Con T alta los árboles crecen, no se achican.
+- Next: Fijar la grilla de T en el diseño experimental (propuesta: max 0, 0.003, 0.01, 0.03, 0.1, 0.3; weight 1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2); corregir la justificación de 0008 con una nota; seguir con el M2.
