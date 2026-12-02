@@ -4,8 +4,9 @@ import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from sklearn.datasets import load_breast_cancer
 
-from gwtree import DecisionTreeClassifier
+from gwtree import BestSplitSelector, DecisionTreeClassifier, GainWeightedSelector
 from gwtree._tree import TREE_LEAF, TREE_UNDEFINED
 
 TREE_FIELDS = [
@@ -345,3 +346,61 @@ def test_training_rows_reach_the_leaves_the_builder_put_them_in(data, min_sample
     is_leaf = tree.children_left == TREE_LEAF
     np.testing.assert_array_equal(counts[is_leaf], tree.n_node_samples[is_leaf])
     np.testing.assert_array_equal(weights[is_leaf], tree.weighted_n_node_samples[is_leaf])
+
+
+# --- phase 2: selectors in the builder (spec 02, §3 and §6.3) -----------------------------
+
+
+class RecordingSelector:
+    """BestSplitSelector that records the candidates' weight_fraction at each split."""
+
+    def __init__(self):
+        self.fractions = []
+
+    def select(self, candidates, rng):
+        self.fractions.append(candidates.weight_fraction)
+        return BestSplitSelector().select(candidates, rng)
+
+
+def test_candidates_carry_the_node_weight_fraction():
+    X, y = noisy_data()
+    w = np.random.default_rng(1).integers(0, 4, size=len(y))
+    selector = RecordingSelector()
+    tree = DecisionTreeClassifier(selector=selector, random_state=0).fit(X, y, w).tree_
+    internal = tree.children_left != TREE_LEAF
+    expected = tree.weighted_n_node_samples[internal] / tree.weighted_n_node_samples[0]
+    np.testing.assert_array_equal(selector.fractions, expected)
+    assert selector.fractions[0] == 1.0
+
+
+@pytest.mark.parametrize("max_features", [None, "sqrt"])
+@pytest.mark.parametrize("params", [{}, {"top_k": 3, "top_p": 0.5, "scale": "weight"}])
+def test_zero_temperature_grows_the_phase_1_tree(max_features, params):
+    X, y = load_breast_cancer(return_X_y=True)
+    kwargs = {"max_features": max_features, "random_state": 4}
+    best = DecisionTreeClassifier(**kwargs).fit(X, y).tree_
+    zero = GainWeightedSelector(temperature=0.0, **params)
+    assert_same_tree(DecisionTreeClassifier(selector=zero, **kwargs).fit(X, y).tree_, best)
+
+
+def test_zero_temperature_grows_the_phase_1_tree_with_ties():
+    # Few distinct values and noisy labels: many tied splits, also between features.
+    rng = np.random.default_rng(0)
+    X = rng.integers(0, 3, size=(300, 6)).astype(float)
+    y = rng.integers(0, 3, size=300)
+    best = DecisionTreeClassifier(random_state=2).fit(X, y).tree_
+    zero = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=0.0), random_state=2)
+    assert_same_tree(zero.fit(X, y).tree_, best)
+
+
+@pytest.mark.parametrize("scale", ["max", "weight"])
+def test_gain_weighted_trees_are_reproducible_and_random(scale):
+    X, y = load_breast_cancer(return_X_y=True)
+    temperature = 0.1 if scale == "max" else 1e-3
+    sel = GainWeightedSelector(temperature=temperature, top_p=0.9, scale=scale)
+    a = DecisionTreeClassifier(selector=sel, random_state=1).fit(X, y).tree_
+    b = DecisionTreeClassifier(selector=sel, random_state=1).fit(X, y).tree_
+    c = DecisionTreeClassifier(selector=sel, random_state=2).fit(X, y).tree_
+    assert_same_tree(a, b)
+    with pytest.raises(AssertionError):
+        assert_same_tree(a, c)

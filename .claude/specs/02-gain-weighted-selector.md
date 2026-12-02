@@ -53,7 +53,7 @@ def probabilities(self, candidates: CandidateSplits) -> np.ndarray:
   - Si **todos** son nulos → se elige como `BestSplitSelector` (`probabilities` es one-hot en ese índice) y **no se consume el RNG**.
   - Si hay alguno positivo → los nulos tienen probabilidad 0. (Excepción: `MultinomialSelector`, §4.3.)
 - **Límite voraz exacto** (0011): con T = 0 (`GainWeightedSelector`) o `k = 1` (`DietterichSelector`), el selector delega en `BestSplitSelector` y no consume el RNG. Con la misma semilla, el árbol es **bit a bit** el de la fase 1.
-- **Consumo del RNG:** cuando sortea, cada `select` hace exactamente **una** llamada `rng.random()` e invierte la distribución acumulada en orden canónico (`np.searchsorted(np.cumsum(p), u, side="right")`, acotado a `m − 1`). `MultinomialSelector` hace dos (atributo y umbral). Nada de `rng.choice` con distinto consumo según `m`: así la reproducibilidad no depende de detalles de numpy.
+- **Consumo del RNG:** cuando sortea, cada `select` hace exactamente **una** llamada `rng.random()` e invierte la distribución acumulada en orden canónico (`np.searchsorted(np.cumsum(p), u, side="right")`, acotado al último candidato con `p > 0`, porque la suma acumulada puede terminar apenas debajo de 1). `MultinomialSelector` hace dos (atributo y umbral). Nada de `rng.choice` con distinto consumo según `m`: así la reproducibilidad no depende de detalles de numpy.
 - **Orden canónico** (spec 01, §4.1): atributos en el orden sorteado, umbrales ascendentes. Todo desempate (top-k, top-p) usa el orden por ganancia descendente con `kind="stable"` sobre el orden canónico.
 - **Parámetros:** se guardan en `__init__` sin validar; se validan al usarse en `fit` con `ValueError` y mensaje claro. `__repr__` con los parámetros, como `BestSplitSelector`. Sin estado mutable: el mismo objeto sirve para varios árboles.
 
@@ -146,7 +146,7 @@ Para cada selector y 3–4 configuraciones fijas: 20 000 llamadas a `select` con
 - **Reproducibilidad:** misma semilla → árbol bit a bit igual, para cada selector.
 - **Azar real:** con T = 1, dos semillas distintas dan árboles distintos en breast_cancer.
 - `n_candidates` y `n_feature_candidates`: `-1` en hojas; en nodos internos `1 ≤ n_feature_candidates ≤ n_candidates`; con `d = 1`, iguales.
-- Los tests de API (`check_estimator` y los parametrizados) corren también con cada selector nuevo.
+- API: `clone`, `cross_val_score` y la validación de parámetros en `fit` funcionan con cada selector nuevo (el proyecto no corre `check_estimator`).
 - `test_equivalence_sklearn.py` sigue en verde **sin cambios**.
 
 ---

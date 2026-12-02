@@ -130,6 +130,7 @@ def build_tree(
             max_features=max_features,
             min_samples_leaf=min_samples_leaf,
             rng=rng,
+            weight_fraction=weighted_n / weighted_n_samples,
         )
         k = selector.select(candidates, rng)
         if k is None:

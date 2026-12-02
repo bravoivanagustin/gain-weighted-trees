@@ -4,7 +4,7 @@ The splitter returns **all** valid splits with their gain, not only the best one
 what lets phase 2 sample among them. Do not "optimize" it into returning the maximum.
 """
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 import numpy as np
 
@@ -32,12 +32,16 @@ class CandidateSplits:
     weight_left: np.ndarray  # float64, total weight on the left
     impurity_left: np.ndarray  # float64
     impurity_right: np.ndarray  # float64
+    # Scalar, not per split: W_t / W_root, the node's share of the tree's total weight
+    # (spec 02, §3). Used only by GainWeightedSelector(scale="weight").
+    weight_fraction: float = 1.0
 
     def __len__(self):
         return len(self.feature)
 
     @classmethod
     def concatenate(cls, parts):
+        """Join the per-feature tables. ``weight_fraction`` is left at its default."""
         if not parts:
             return cls(
                 feature=np.empty(0, dtype=np.intp),
@@ -50,7 +54,11 @@ class CandidateSplits:
                 impurity_right=np.empty(0),
             )
         return cls(
-            **{f.name: np.concatenate([getattr(p, f.name) for p in parts]) for f in fields(cls)}
+            **{
+                f.name: np.concatenate([getattr(p, f.name) for p in parts])
+                for f in fields(cls)
+                if f.name != "weight_fraction"
+            }
         )
 
 
@@ -109,7 +117,9 @@ def _feature_splits(xj, y, w, n_classes, min_samples_leaf, feature, total, impur
     )
 
 
-def node_candidate_splits(X, y, w, idx, *, n_classes, max_features, min_samples_leaf, rng):
+def node_candidate_splits(
+    X, y, w, idx, *, n_classes, max_features, min_samples_leaf, rng, weight_fraction=1.0
+):
     """All candidate splits of the node made of rows ``idx``.
 
     Parameters
@@ -123,6 +133,8 @@ def node_candidate_splits(X, y, w, idx, *, n_classes, max_features, min_samples_
     n_classes, max_features, min_samples_leaf : int
         ``max_features`` and ``min_samples_leaf`` already resolved to absolute counts.
     rng : numpy.random.Generator
+    weight_fraction : float, default=1.0
+        The node's weight over the root's, stored in the result (spec 02, §3).
 
     Notes
     -----
@@ -151,4 +163,4 @@ def node_candidate_splits(X, y, w, idx, *, n_classes, max_features, min_samples_
             n_constant += 1
         elif len(splits):
             parts.append(splits)
-    return CandidateSplits.concatenate(parts)
+    return replace(CandidateSplits.concatenate(parts), weight_fraction=weight_fraction)

@@ -7,7 +7,7 @@ from sklearn.datasets import load_iris
 from sklearn.exceptions import NotFittedError
 from sklearn.model_selection import cross_val_score
 
-from gwtree import BestSplitSelector, DecisionTreeClassifier
+from gwtree import BestSplitSelector, DecisionTreeClassifier, GainWeightedSelector
 
 
 def test_init_only_stores_parameters():
@@ -184,3 +184,22 @@ def test_integer_seed_refits_identically_generator_advances():
     before = gen.bit_generator.state
     DecisionTreeClassifier(max_features=1, random_state=gen).fit(X, y)
     assert gen.bit_generator.state != before
+
+
+# --- phase 2 selectors through the estimator API (spec 02, §6.3) --------------------------
+
+
+def test_gain_weighted_selector_works_with_clone_and_cross_validation():
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=0.1), random_state=0)
+    copy = clone(clf)
+    assert repr(copy.selector) == repr(clf.selector)
+    scores = cross_val_score(clf, X, y, cv=3)
+    assert scores.shape == (3,)
+
+
+def test_invalid_selector_parameters_raise_on_fit():
+    X, y = load_iris(return_X_y=True)
+    clf = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=-1.0))
+    with pytest.raises(ValueError, match="temperature"):
+        clf.fit(X, y)
