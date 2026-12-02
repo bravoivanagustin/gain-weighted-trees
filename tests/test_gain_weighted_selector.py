@@ -215,3 +215,11 @@ def test_probabilities_are_a_valid_distribution(
             assert np.count_nonzero(p) <= top_k
     else:
         assert np.count_nonzero(p) == 1
+
+
+def test_top_k_ranks_by_the_best_selector_key_not_the_rounded_gain():
+    eps = np.spacing(0.2)
+    cands = make_candidates(gain=[0.2, 0.2, 0.2 + eps, 0.1], key=[1.0, 1.0, 1.0, 2.0])
+    p = GainWeightedSelector(temperature=1.0, top_k=2).probabilities(cands)
+    assert p[2] == 0.0 and p[3] == 0.0
+    np.testing.assert_allclose(p[:2], [0.5, 0.5], rtol=1e-12)

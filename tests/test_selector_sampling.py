@@ -110,9 +110,13 @@ def test_dietterich_k_one_draws_nothing():
     assert rng.bit_generator.state == rng_after(7, 0)
 
 
-@pytest.mark.parametrize("selector", [c[0] for c in CASES], ids=repr)
-def test_select_returns_python_int(selector):
-    cands = make_candidates(gain=MIXED_GAINS, feature=MIXED_FEATURES)
+GREEDY = [GainWeightedSelector(temperature=0.0), DietterichSelector(k=1)]
+
+
+@pytest.mark.parametrize("selector", [c[0] for c in CASES] + NOT_SAMPLED + GREEDY, ids=repr)
+@pytest.mark.parametrize("gains", [MIXED_GAINS, [0.0] * len(MIXED_GAINS)], ids=["mixed", "null"])
+def test_select_returns_python_int(selector, gains):
+    cands = make_candidates(gain=gains, feature=MIXED_FEATURES)
     k = selector.select(cands, np.random.default_rng(0))
     assert type(k) is int
 

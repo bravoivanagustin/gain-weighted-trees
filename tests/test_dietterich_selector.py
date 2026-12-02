@@ -121,3 +121,16 @@ def test_probabilities_are_uniform_over_the_top_positive_splits(gains, k):
     outside[support] = False
     if outside.any():
         assert cands.gain[outside].max() <= cands.gain[support].min()
+
+
+def test_rank_follows_the_best_selector_key_not_the_rounded_gain():
+    # Three splits tied in the key (sklearn's proxy) whose gains differ only by rounding: the
+    # canonical order decides, so k=2 keeps the first two, as k=1 would keep the first.
+    eps = np.spacing(0.2)
+    cands = make_candidates(gain=[0.2, 0.2, 0.2 + eps, 0.1], key=[1.0, 1.0, 1.0, 2.0])
+    np.testing.assert_array_equal(
+        DietterichSelector(k=2).probabilities(cands), [0.5, 0.5, 0.0, 0.0]
+    )
+    np.testing.assert_array_equal(
+        DietterichSelector(k=1).probabilities(cands), [1.0, 0.0, 0.0, 0.0]
+    )

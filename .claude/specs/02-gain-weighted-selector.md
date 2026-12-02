@@ -59,7 +59,7 @@ def probabilities(self, candidates: CandidateSplits) -> np.ndarray:
   - Si hay alguno positivo → los nulos tienen probabilidad 0. (Excepción: `MultinomialSelector`, §4.3.)
 - **Límite voraz exacto** (0011): con T = 0 (`GainWeightedSelector`) o `k = 1` (`DietterichSelector`), el selector delega en `BestSplitSelector` y no consume el RNG. Con la misma semilla, el árbol es **bit a bit** el de la fase 1.
 - **Consumo del RNG:** cuando sortea, cada `select` hace exactamente **una** llamada `rng.random()` e invierte la distribución acumulada en orden canónico (`np.searchsorted(np.cumsum(p), u, side="right")`, acotado al último candidato con `p > 0`, porque la suma acumulada puede terminar apenas debajo de 1). `MultinomialSelector` hace dos (atributo y umbral). Nada de `rng.choice` con distinto consumo según `m`: así la reproducibilidad no depende de detalles de numpy.
-- **Orden canónico** (spec 01, §4.1): atributos en el orden sorteado, umbrales ascendentes. Todo desempate (top-k, top-p) usa el orden por ganancia descendente con `kind="stable"` sobre el orden canónico.
+- **Orden canónico** (spec 01, §4.1): atributos en el orden sorteado, umbrales ascendentes; cada atributo es un bloque contiguo. Todo ranking (top-k, top-p, el top-k de Dietterich) ordena por `weighted_child_impurity` ascendente con `kind="stable"` sobre el orden canónico: es la clave de `BestSplitSelector` y da el mismo orden que la ganancia descendente, pero dos cortes empatados pueden redondear distinto en `gain` y no en la clave. Así, `k = 1` y `k ≥ 2` coinciden en cuál es el mejor.
 - **Parámetros:** se guardan en `__init__` sin validar. Cada selector expone `validate()`, que tira `ValueError` con mensaje claro; `fit` lo llama una vez (aunque la raíz termine siendo hoja) y `probabilities` también. `select` no valida, para no repetirlo en cada nodo. `__repr__` con los parámetros, como `BestSplitSelector`. Sin estado mutable: el mismo objeto sirve para varios árboles.
 
 ---
@@ -116,6 +116,7 @@ Dos etapas, como R4 (§"Method" en `02-literature.md`; código oficial `github.c
 - Si **todas** las ganancias son nulas → `BestSplitSelector` (§2), igual que los otros: sin esto el bosque no reproduciría a RF en esos nodos.
 - `probabilities` devuelve la probabilidad conjunta `p(atributo) · p(umbral | atributo)`.
 - No hay límite voraz exacto: `b → ∞` reparte entre empatados. El control contra RF se hace con `GainWeightedSelector(temperature=0)`, no con este.
+- **Consecuencia de incluir los nulos** (como el original): con cortes útiles en el nodo, puede elegir uno de ganancia 0 y el builder lo hace, así que los árboles pueden salir más profundos que con los otros selectores. El diagnóstico del §5 y la profundidad de los árboles lo muestran; no se corrige porque es parte del método que se compara.
 - **Factor `B/2`**, como R4 y su código; R6 escribe `softmax(B·Î)`, así que sus valores equivalen a la mitad de los nuestros (0013).
 - **Diferencias con R4** fuera del selector (sin bootstrap ni `max_features`, mitad de los datos para la estructura, parada por puntos de estimación, cortes "igual a" en atributos discretos): ver 0013 y los no-objetivos (§0).
 

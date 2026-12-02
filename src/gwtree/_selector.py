@@ -75,29 +75,50 @@ def _is_positive_int(value) -> bool:
     return isinstance(value, Integral) and not isinstance(value, bool) and value >= 1
 
 
-class _SamplingSelector:
-    """Shared ``probabilities`` and ``select`` for selectors that draw once per node.
+def _by_rank(candidates: CandidateSplits, indices: np.ndarray) -> np.ndarray:
+    """``indices`` from best to worst split, ties in canonical order.
 
-    Subclasses implement ``validate`` and ``_distribution(candidates)``, which returns
-    ``(greedy, None)`` when the node is not sampled (BestSplitSelector's index, no RNG drawn)
-    or ``(None, p)`` with the distribution to sample from (spec 02, §2).
+    Ranks by ``weighted_child_impurity``, the key BestSplitSelector uses, and not by ``gain``:
+    within a node both give the same order mathematically, but two tied splits can round
+    differently in ``gain`` (spec 02, §2).
     """
+    return indices[np.argsort(candidates.weighted_child_impurity[indices], kind="stable")]
+
+
+class _SamplingSelector:
+    """Rules shared by the random selectors (spec 02, §2).
+
+    No candidates gives ``None``; a node where every gain is null, or the subclass's exact
+    greedy limit (``_is_greedy``), chooses like ``BestSplitSelector`` without drawing.
+    Otherwise ``probabilities`` comes from ``_distribution`` and ``select`` from ``_draw``,
+    which by default draws one uniform from that distribution.
+    """
+
+    def _is_greedy(self) -> bool:
+        return False
+
+    def _not_sampled(self, candidates: CandidateSplits) -> bool:
+        return self._is_greedy() or not np.any(candidates.gain > ZERO_GAIN)
 
     def probabilities(self, candidates: CandidateSplits) -> np.ndarray:
         self.validate()
         if len(candidates) == 0:
             return np.zeros(0)
-        greedy, p = self._distribution(candidates)
-        if greedy is not None:
+        if self._not_sampled(candidates):
             p = np.zeros(len(candidates))
-            p[greedy] = 1.0
-        return p
+            p[_best(candidates)] = 1.0
+            return p
+        return self._distribution(candidates)
 
     def select(self, candidates: CandidateSplits, rng: np.random.Generator) -> int | None:
         if len(candidates) == 0:
             return None
-        greedy, p = self._distribution(candidates)
-        return greedy if greedy is not None else _sample(p, rng)
+        if self._not_sampled(candidates):
+            return _best(candidates)
+        return self._draw(candidates, rng)
+
+    def _draw(self, candidates: CandidateSplits, rng: np.random.Generator) -> int:
+        return _sample(self._distribution(candidates), rng)
 
 
 class GainWeightedSelector(_SamplingSelector):
@@ -105,7 +126,7 @@ class GainWeightedSelector(_SamplingSelector):
 
     Over the splits with positive gain, the score is ``g / max(g)`` (``scale="max"``, the
     main variant) or ``weight_fraction * g`` (``scale="weight"``, the declared secondary
-    variant); then ``softmax(score / temperature)``, keep the ``top_k`` most likely,
+    variant); then ``softmax(score / temperature)``, keep the ``top_k`` best ranked,
     renormalize, keep the shortest prefix reaching ``top_p``, renormalize. Splits with null
     gain get probability 0 unless every gain is null; then, and when ``temperature == 0``,
     it chooses exactly like ``BestSplitSelector`` and draws no randomness (decisions
@@ -134,14 +155,10 @@ class GainWeightedSelector(_SamplingSelector):
         if self.scale not in ("max", "weight"):
             raise ValueError(f"scale must be 'max' or 'weight', got {self.scale!r}.")
 
-    def _distribution(self, candidates: CandidateSplits):
-        """``(greedy, p)``: BestSplitSelector's index if the node is not sampled, else ``p``.
+    def _is_greedy(self):
+        return self.temperature == 0
 
-        Exactly one of the two is ``None`` when there are candidates.
-        """
-        if self.temperature == 0 or not np.any(candidates.gain > ZERO_GAIN):
-            return _best(candidates), None
-
+    def _distribution(self, candidates: CandidateSplits) -> np.ndarray:
         positive = np.flatnonzero(candidates.gain > ZERO_GAIN)
         gain = candidates.gain[positive]
         score = gain / gain.max() if self.scale == "max" else candidates.weight_fraction * gain
@@ -149,19 +166,20 @@ class GainWeightedSelector(_SamplingSelector):
         with np.errstate(over="ignore"):
             q = np.exp((score - score.max()) / self.temperature)
 
-        # Most likely first; ties keep the canonical order. Sorting by gain, not by q, so
-        # that splits whose q underflowed to 0 still keep their rank.
-        order = np.argsort(-gain, kind="stable")
+        # Most likely first. Sorting by rank, not by q, so that splits whose q underflowed
+        # to 0 still keep their place.
+        order = _by_rank(candidates, positive)
         if self.top_k is not None:
             order = order[: self.top_k]
-        kept = q[order] / q[order].sum()
+        kept = q[np.searchsorted(positive, order)]
+        kept = kept / kept.sum()
         if self.top_p is not None:
             n = int(np.searchsorted(np.cumsum(kept), self.top_p - _TOP_P_SLACK)) + 1
             order = order[:n]
             kept = kept[:n] / kept[:n].sum()
         p = np.zeros(len(candidates))
-        p[positive[order]] = kept
-        return None, p
+        p[order] = kept
+        return p
 
     def __repr__(self):
         return (
@@ -188,14 +206,14 @@ class DietterichSelector(_SamplingSelector):
         if not _is_positive_int(self.k):
             raise ValueError(f"k must be an int >= 1, got {self.k!r}.")
 
-    def _distribution(self, candidates: CandidateSplits):
-        if self.k == 1 or not np.any(candidates.gain > ZERO_GAIN):
-            return _best(candidates), None
-        positive = np.flatnonzero(candidates.gain > ZERO_GAIN)
-        top = positive[np.argsort(-candidates.gain[positive], kind="stable")[: self.k]]
+    def _is_greedy(self):
+        return self.k == 1
+
+    def _distribution(self, candidates: CandidateSplits) -> np.ndarray:
+        top = _by_rank(candidates, np.flatnonzero(candidates.gain > ZERO_GAIN))[: self.k]
         p = np.zeros(len(candidates))
         p[top] = 1.0 / len(top)
-        return None, p
+        return p
 
     def __repr__(self):
         return f"DietterichSelector(k={self.k!r})"
@@ -211,7 +229,7 @@ def _minmax_softmax(gain: np.ndarray, half_b: float) -> np.ndarray:
     return q / q.sum()
 
 
-class MultinomialSelector:
+class MultinomialSelector(_SamplingSelector):
     """Two-stage sampling of Multinomial Random Forest (Bai et al., 2022; spec 02, §4.3).
 
     First the feature, with ``softmax((b1/2) * minmax(G))`` over each feature's best gain;
@@ -237,38 +255,34 @@ class MultinomialSelector:
                 raise ValueError(f"{name} must be a finite real >= 0, got {value!r}.")
 
     @staticmethod
-    def _groups(candidates: CandidateSplits):
-        """Gains with nulls set to 0, and each feature's candidates, by first appearance."""
+    def _features(candidates: CandidateSplits):
+        """Gains with nulls set to 0, and where each feature's block starts and ends.
+
+        The splitter emits each feature as one contiguous block, in canonical order
+        (spec 01, §4.1), so the blocks are the features in the order the first draw uses.
+        """
         gain = np.where(candidates.gain > ZERO_GAIN, candidates.gain, 0.0)
-        features, first = np.unique(candidates.feature, return_index=True)
-        groups = [np.flatnonzero(candidates.feature == f) for f in features[np.argsort(first)]]
-        return gain, groups
+        feature = candidates.feature
+        starts = np.flatnonzero(np.r_[True, feature[1:] != feature[:-1]])
+        ends = np.r_[starts[1:], len(feature)]
+        return gain, starts, ends
 
-    def _feature_distribution(self, gain, groups):
-        return _minmax_softmax(np.array([gain[g].max() for g in groups]), self.b1 / 2)
+    def _feature_distribution(self, gain, starts):
+        return _minmax_softmax(np.maximum.reduceat(gain, starts), self.b1 / 2)
 
-    def probabilities(self, candidates: CandidateSplits) -> np.ndarray:
+    def _distribution(self, candidates: CandidateSplits) -> np.ndarray:
         """Joint probability ``p(feature) * p(threshold | feature)`` of every candidate."""
-        self.validate()
+        gain, starts, ends = self._features(candidates)
         p = np.zeros(len(candidates))
-        if len(candidates) == 0:
-            return p
-        if not np.any(candidates.gain > ZERO_GAIN):
-            p[_best(candidates)] = 1.0
-            return p
-        gain, groups = self._groups(candidates)
-        for group, pf in zip(groups, self._feature_distribution(gain, groups), strict=True):
-            p[group] = pf * _minmax_softmax(gain[group], self.b2 / 2)
+        for a, b, pf in zip(starts, ends, self._feature_distribution(gain, starts), strict=True):
+            p[a:b] = pf * _minmax_softmax(gain[a:b], self.b2 / 2)
         return p
 
-    def select(self, candidates: CandidateSplits, rng: np.random.Generator) -> int | None:
-        if len(candidates) == 0:
-            return None
-        if not np.any(candidates.gain > ZERO_GAIN):
-            return _best(candidates)
-        gain, groups = self._groups(candidates)
-        group = groups[_sample(self._feature_distribution(gain, groups), rng)]
-        return int(group[_sample(_minmax_softmax(gain[group], self.b2 / 2), rng)])
+    def _draw(self, candidates: CandidateSplits, rng: np.random.Generator) -> int:
+        gain, starts, ends = self._features(candidates)
+        j = _sample(self._feature_distribution(gain, starts), rng)
+        a, b = starts[j], ends[j]
+        return int(a + _sample(_minmax_softmax(gain[a:b], self.b2 / 2), rng))
 
     def __repr__(self):
         return f"MultinomialSelector(b1={self.b1!r}, b2={self.b2!r})"
