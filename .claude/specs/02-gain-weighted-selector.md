@@ -69,7 +69,7 @@ Lo usa solo la variante `scale="weight"` (§4.1). No cambia ningún otro campo y
 
 ## 4. Selectores
 
-### 4.1 `GainWeightedSelector(temperature=1.0, top_k=None, top_p=None, scale="max")`
+### 4.1 `GainWeightedSelector(temperature, top_k=None, top_p=None, scale="max")`
 
 Sobre los candidatos con ganancia positiva (`P`, §2):
 
@@ -82,6 +82,7 @@ Sobre los candidatos con ganancia positiva (`P`, §2):
 
 El orden top-k → top-p es el de los LLM. Con `top_k=None, top_p=None` no hay truncamiento.
 
+- **`temperature` es obligatorio, sin valor por defecto.** Con `scale="max"` los puntajes están en `(0, 1]`, así que con T = 1 el mejor corte pesa a lo sumo e ≈ 2.7 veces el peor y, con cientos de candidatos, el sorteo es casi uniforme; con `scale="weight"` la escala útil es otra, varios órdenes más abajo. Un valor por defecto escondería eso. El rango de T se calibra con el piloto del §8.
 - **Parámetros válidos:** `temperature` real ≥ 0 y finito; `top_k` entero ≥ 1 o `None`; `top_p` real en `(0, 1]` o `None`; `scale` en `{"max", "weight"}`.
 - **T = 0** → `BestSplitSelector` (§2), ignorando `top_k`, `top_p` y `scale`.
 - **Límites que los tests verifican** (§6.1): T → ∞ con `top_k=top_p=None` da uniforme sobre `P` (**no es ExtraTrees**, 0010); `top_k=1` da el argmax de `gain` (sin empates); `top_p=1` = sin truncar; con `scale="max"`, multiplicar todas las ganancias por `c > 0` no cambia `probabilities`.
@@ -164,6 +165,8 @@ El costo del selector es chico frente al splitter. En `benchmarks/bench_fit.py` 
 | M2 | `DietterichSelector` y `MultinomialSelector` | §6.1 y §6.2 de ambos en verde |
 | M3 | Diagnóstico por nodo + integración | §5 y §6.3 en verde |
 | M4 | Benchmark, README, exports | §7 cumplido o desvío documentado; ejemplo de uso con un selector nuevo |
+
+**Piloto de calibración (después del M1, antes del M2):** árboles sueltos (no bosques) con `GainWeightedSelector` sobre datos sintéticos o de desarrollo, nunca los apartados para la evaluación final. Mide, en función de T y de la profundidad: candidatos efectivos (`1 / Σp²`), `g_max`, profundidad y cantidad de hojas. No mira error ni `ρ`. Sirve para fijar la grilla de T de cada escala y para verificar el supuesto de 0008 (la ganancia baja con la profundidad). Se registra con `experiment-log` como exploratorio.
 
 **Definición de terminado (fase 2):** todo lo anterior en verde, CI verde, `STATUS.md` y el roadmap actualizados. La fase 3 (bosque) no empieza antes.
 

@@ -14,3 +14,6 @@ Preguntas v0.2: Q2 (sorteo en dos etapas) descartada porque Multinomial RF (R4, 
 
 ## 2026-12-02 NOTE (research-framing)
 Preguntas congeladas en v1.0 por decisión del usuario, después de literature-scout y antes de entrenar ningún bosque. Desde ahora los cambios van a `## Deviations` de `01-questions.md`. Activas: Q1 (H1.1, H1.2) principal y Q3 (H3.1) secundaria; Q2 descartada.
+
+## 2026-12-02 NOTE (diseño de la fase 2)
+Variantes declaradas antes de ver resultados de bosques (`docs/decisions/0008`–`0011`, spec `.claude/specs/02-gain-weighted-selector.md`): familia principal softmax sobre `g/g_max` con temperatura, top-k y top-p; variante secundaria con `W_t/W_raíz · g`, que se reporta siempre y cuenta en el presupuesto de ajuste; normalización por la impureza del padre solo exploratoria; corrección por cantidad de umbrales solo como último recurso si Q1 y Q3 salen mal (exploratoria, como desvío). Selectores de comparación: Dietterich top-k (k = 20) y Multinomial RF. El rango de T no está calibrado: se fija con un piloto exploratorio de árboles sueltos después del M1 de la fase 2, sin mirar error ni ρ.
