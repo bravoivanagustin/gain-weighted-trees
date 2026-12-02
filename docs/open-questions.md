@@ -25,7 +25,7 @@ sklearn sigue cortando con ganancia 0 mientras el nodo no sea puro (ver `docs/de
 
 - **A decidir:** si se implementa como segunda familia o solo `gain^α`. El protocolo `SplitSelector` permite sumarla sin tocar el builder.
 
-### 5. Estabilidad numérica
+### 5. Estabilidad numérica — resuelta en [0011](decisions/0011-temperatura-cero-y-tolerancia.md)
 Con α grande, `gain^α` desborda o se va a 0. Hay que calcular en escala logarítmica (`α · log(gain)` y normalizar con log-sum-exp) y testear que α muy grande coincide con `BestSplitSelector`.
 
 **Ese test no se cumple tal cual cuando hay empates.** `BestSplitSelector` resuelve los empates de forma uniforme entre **atributos** (orden de `rng.permutation`) y, dentro de un atributo, toma el umbral menor. El límite α → ∞ de `p ∝ gain^α` plano es uniforme entre **cortes** empatados: si A tiene 2 umbrales empatados en el máximo y B uno, la fase 1 elige A o B con 1/2 cada uno y el sorteo plano da 1/3 a cada corte. Además, dos cortes con la misma ganancia matemática pueden diferir en el último bit de `gain` (§5.2 de la spec 01), y entonces el límite se queda con uno solo mientras que `BestSplitSelector` compara otra clave (`weighted_child_impurity`). En nodos chicos los empates son frecuentes, así que esto puede mover el control "α → ∞ reproduce RF" de la fase 4.
