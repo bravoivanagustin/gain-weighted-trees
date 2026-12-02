@@ -26,7 +26,7 @@ Antes de la fase 2 van el framing de las preguntas de investigación y la búsqu
 
 ## Contexto y estado
 
-- **`.claude/STATUS.md`**: qué está resuelto, qué falta y cómo retomar. Leerlo al empezar una sesión y actualizarlo al terminarla.
+- **`.claude/STATUS.md`**: dónde estamos, el próximo paso y cómo retomar. Leerlo al empezar una sesión; actualizarlo cuando cambia el próximo paso. El historial no va ahí: está en git, en la crónica y en las decisiones.
 - **`docs/decisions/`**: decisiones de diseño con sus alternativas descartadas. Antes de cambiar algo que una decisión fija, leerla; si se cambia, escribir una decisión nueva que la reemplace.
 - **`docs/open-questions.md`**: preguntas abiertas de diseño de las fases 2–4 (no son preguntas de investigación; esas van en `docs/project/01-questions.md`).
 
@@ -42,7 +42,7 @@ Day-to-day notes and follow-ups live in docs/project/chronicle.md.
 
 - **Decisiones:** un solo registro, `docs/decisions/NNNN-titulo.md` (0001, 0002, …). No se usa `docs/project/decisions/`. Una referencia `D007` de la suite equivale a `docs/decisions/0007-…`.
 - **Git:** commits directos en `main`, sin ramas ni PRs (decisión del usuario, 2026-11-28). Los mensajes siguen Conventional Commits desde el 2026-12-02 (`feat(selector): …`, ≤ 50 caracteres, sin IDs de hitos ni de investigación).
-- **Estado:** `.claude/STATUS.md` sigue siendo el estado de ingeniería y cómo retomar; `docs/project/chronicle.md` (skill `project-chronicle`) es la crónica del día a día. Orden de lectura al empezar una sesión: `STATUS.md` → `docs/project/00-brief.md` → la spec de la fase actual.
+- **Estado:** `.claude/STATUS.md` dice dónde estamos y qué sigue; `docs/project/chronicle.md` (skill `project-chronicle`) es la crónica del día a día y la lista de pendientes. Cada cosa se escribe en un solo lugar: el porqué en `docs/decisions/`, el qué en la spec, el día a día en la crónica. Orden de lectura al empezar una sesión: `STATUS.md` → `docs/project/00-brief.md` → la spec de la fase actual.
 - **Resultados:** cada corrida se registra con `experiment-log` en `docs/project/log.md` y `runs/E###/` (solo `meta.json` va a git).
 - **Controles de corrección del software** (tests de equivalencia, benchmarks) no son experimentos y no van al log.
 

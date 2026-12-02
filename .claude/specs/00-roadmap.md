@@ -31,7 +31,8 @@ Los hitos y su criterio de "terminado" están en `01-cart-tree.md` §9. Esta tab
 3. **Un hito está terminado** cuando: sus tests están en verde, `ruff check` y `ruff format --check` pasan, el CI está en verde y la spec está actualizada si algo cambió.
 4. **Commits directos en `main`**, sin ramas ni PRs por hito. El CI corre en cada push; si queda en rojo, se arregla en el commit siguiente, antes de seguir con otra tarea. Al cerrar cada hito se hace una pasada de `/code-review` sobre sus cambios, antes de marcarlo como terminado.
 5. **Decisiones.** Cada decisión con alternativas descartadas va a `docs/decisions/` (una entrada por decisión).
-6. **Este documento** se actualiza al cerrar cada hito: estado, qué cambió y por qué.
+6. **Este documento** se actualiza al cerrar cada hito, solo en la columna de estado; qué cambió y por qué va a la crónica y a las decisiones.
+7. **Las specs son contratos de corrección, no diseño completo por adelantado.** Si un hito o un piloto muestra que algo de la spec no va, se corrige en el mismo commit que el código. Lo que no se cambia sin escribir una decisión nueva son las decisiones.
 
 ## Riesgos
 
