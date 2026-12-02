@@ -10,10 +10,10 @@ Si el sorteo `p ∝ gain^α` se hace sobre **todos** los cortes candidatos del n
 - **Opciones:** sorteo plano sobre todos los candidatos; dos etapas (primero el atributo, por ejemplo con su mejor ganancia, y después el umbral dentro de ese atributo, que ya está previsto en `CLAUDE.md`); normalizar por la cantidad de candidatos del atributo.
 - **A decidir:** cuál es la variante principal y cuáles se reportan como ablación.
 
-### 2. α = 0 no es ExtraTrees
+### 2. α = 0 no es ExtraTrees — resuelta en [0010](decisions/0010-cortes-con-ganancia-cero.md)
 Con α = 0 el sorteo es uniforme entre los cortes con ganancia positiva. ExtraTrees hace otra cosa: por cada atributo sorteado toma **un** umbral uniforme en `[min, max]` del nodo y se queda con el mejor de esos. Hay que decirlo explícitamente en la spec y en los resultados, para que nadie interprete α = 0 como "equivalente a ExtraTrees". ExtraTrees sigue siendo un baseline aparte.
 
-### 3. Qué hacer si todas las ganancias son 0
+### 3. Qué hacer si todas las ganancias son 0 — resuelta en [0010](decisions/0010-cortes-con-ganancia-cero.md)
 sklearn sigue cortando con ganancia 0 mientras el nodo no sea puro (ver `docs/decisions/0003-aritmetica-igual-a-sklearn.md`). Con `p ∝ gain^α`, si todas las ganancias son 0 las probabilidades quedan indefinidas (`0/0`).
 
 - **Opciones:** hoja; sorteo uniforme entre todos los candidatos; caer al comportamiento de `BestSplitSelector`.
