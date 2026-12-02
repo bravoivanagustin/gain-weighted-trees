@@ -47,7 +47,7 @@
 
 ## Pendiente, en orden
 
-1. **Antes de la fase 2:** revisar las preguntas con las sugerencias de `docs/project/02-literature.md` (síntesis Q1) → congelar `01-questions.md` → resolver las preguntas 1–5 de `docs/open-questions.md` → escribir `02-gain-weighted-selector.md`.
+1. **Antes de la fase 2:** preguntas congeladas (v1.0, 2026-12-02) → resolver las preguntas 1–5 de `docs/open-questions.md` → escribir `02-gain-weighted-selector.md` (incluye los selectores de comparación Dietterich top-k y Multinomial RF).
 2. **Con el bosque de la fase 3 medido:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7) y, según eso, retomar las optimizaciones de `0007`.
 
 ## Cómo retomar en otra computadora
