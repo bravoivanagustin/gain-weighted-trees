@@ -18,12 +18,12 @@
 
 - **Fase 1 terminada** (2026-12-01): árbol CART verificado contra sklearn en tres capas.
 - **Investigación:** preguntas congeladas en v1.0 (Q1 principal, Q3 secundaria; Q2 descartada), literatura activa.
-- **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`.
+- **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`. Piloto de calibración de T hecho (E001 en `docs/project/log.md`; la grilla de T se fija en experiment-design).
 
 ## Próximo paso
 
-1. Piloto de calibración de T (spec 02, §8), registrado con `experiment-log` como exploratorio.
-2. M2: `DietterichSelector` y `MultinomialSelector`.
+1. M2: `DietterichSelector` y `MultinomialSelector` (spec 02, §4.2–4.3 y §6), con `/code-review` al cerrar.
+2. M3: diagnóstico por nodo e integración. M4: benchmark, README y exports.
 
 Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
 

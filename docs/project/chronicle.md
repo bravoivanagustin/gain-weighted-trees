@@ -12,7 +12,7 @@
 - Follow-ups:
   - [x] Revisar la spec 02.
   - [x] M1: GainWeightedSelector.
-  - [ ] Piloto de calibración de T después del M1.
+  - [x] Piloto de calibración de T después del M1.
   - [ ] Conseguir el texto de Ali & Pazzani 1995 (R7).
   - [ ] Elegir datasets con criterio fijo (data-audit) antes de la fase 3.
 - Refs: Q1, Q2, Q3, H1.2, R4, R6, R7, D0008, D0009, D0010, D0011
