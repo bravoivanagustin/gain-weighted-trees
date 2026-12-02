@@ -1,0 +1,29 @@
+date	sources	query	year	hits
+2026-12-02	s2,openalex,arxiv	On the Robust Splitting Criterion of Random Forest		3
+2026-12-02	s2,openalex,arxiv	Spectrum of Variable-Random Trees		3
+2026-12-02	s2,openalex,arxiv	Data-driven multinomial random forest strong consistency		3
+2026-12-02	s2,openalex,arxiv	Multinomial Random Forest Toward Consistency and Privacy-Preservation		3
+2026-12-02	openalex	multinomial random forest		7
+2026-12-02	openalex	randomized split selection decision tree ensemble		8
+2026-12-02	openalex	split selection probability proportional to information gain		8
+2026-12-02	openalex	softmax split selection random forest		8
+2026-12-02	openalex	Boltzmann decision tree induction split		8
+2026-12-02	openalex	random forest strength correlation trade-off		8
+2026-12-02	openalex	stochastic split selection random forest		8
+2026-12-02	openalex	exponential mechanism split random forest		8
+2026-12-02	openalex	Random Forests Breiman machine learning 2001		6
+2026-12-02	openalex	Extremely randomized trees		6
+2026-12-02	openalex	variable selection bias random forest		6
+2026-12-02	openalex	weighted feature sampling random forest		6
+2026-12-02	openalex	GRASP randomized greedy decision tree restricted candidate list		6
+2026-12-02	openalex	differentially private decision tree exponential mechanism split		6
+2026-12-02	openalex	random split selection ensemble diversity accuracy		6
+2026-12-02	openalex	bias variance decomposition random forest correlation trees		6
+2026-12-02	openalex	local maxima impurity split threshold		6
+2026-12-02	s2,openalex,arxiv	Random feature weights for decision tree ensemble construction		3
+2026-12-02	s2,openalex,arxiv	Tree ensemble construction using a GRASP-based heuristic and annealed randomness		5
+2026-12-02	s2,openalex,arxiv	Multinomial Random Forest: Toward Consistency and Privacy-Preservation		5
+2026-12-02	s2,openalex,arxiv	Randomization Can Reduce Both Bias and Variance: A Case Study in Random Forests		3
+2026-12-02	s2,openalex,arxiv	Diversity-Based Random Forests with Sample Weight Learning		3
+2026-12-02	s2,openalex,arxiv	On the link between error correlation and error reduction in decision tree ensembles		4
+2026-12-02	s2,openalex,arxiv	Error reduction through learning multiple descriptions Ali Pazzani		4
