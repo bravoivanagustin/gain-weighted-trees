@@ -20,7 +20,7 @@ sklearn sigue cortando con ganancia 0 mientras el nodo no sea puro (ver `docs/de
 - **Restricción:** con α → ∞ el selector tiene que reproducir el comportamiento de la fase 1, incluido este caso, porque si no el control contra RF falla.
 - **A decidir también:** si los candidatos con ganancia 0 participan del sorteo cuando hay otros con ganancia positiva (con `gain^α` y α > 0 tienen probabilidad 0; con α = 0, depende de la definición).
 
-### 4. Alternativa `p ∝ exp(β · n · gain)`
+### 4. Alternativa `p ∝ exp(β · n · gain)` — resuelta en [0008](decisions/0008-softmax-normalizado-por-el-maximo.md)
 `gain^α` es invariante a escala en la ganancia pero no tiene en cuenta el tamaño del nodo: en un nodo de 5 muestras, una diferencia de ganancia es mucho menos confiable que en uno de 5000. `exp(β · n · gain)` (softmax con temperatura) pondera por `n`, y `n · gain` es proporcional a la reducción total de impureza.
 
 - **A decidir:** si se implementa como segunda familia o solo `gain^α`. El protocolo `SplitSelector` permite sumarla sin tocar el builder.
