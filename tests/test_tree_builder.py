@@ -393,14 +393,52 @@ def test_zero_temperature_grows_the_phase_1_tree_with_ties():
     assert_same_tree(zero.fit(X, y).tree_, best)
 
 
-@pytest.mark.parametrize("scale", ["max", "weight"])
-def test_gain_weighted_trees_are_reproducible_and_random(scale):
+@pytest.mark.parametrize(
+    "sel",
+    [
+        GainWeightedSelector(temperature=1.0),  # spec 02, §6.3: T = 1, no truncation
+        GainWeightedSelector(temperature=0.1, top_p=0.9),
+        GainWeightedSelector(temperature=1e-3, top_p=0.9, scale="weight"),
+    ],
+    ids=repr,
+)
+def test_gain_weighted_trees_are_reproducible_and_random(sel):
     X, y = load_breast_cancer(return_X_y=True)
-    temperature = 0.1 if scale == "max" else 1e-3
-    sel = GainWeightedSelector(temperature=temperature, top_p=0.9, scale=scale)
     a = DecisionTreeClassifier(selector=sel, random_state=1).fit(X, y).tree_
     b = DecisionTreeClassifier(selector=sel, random_state=1).fit(X, y).tree_
     c = DecisionTreeClassifier(selector=sel, random_state=2).fit(X, y).tree_
     assert_same_tree(a, b)
     with pytest.raises(AssertionError):
         assert_same_tree(a, c)
+
+
+def improvements(tree):
+    """Weighted impurity decrease of every internal node, from the fitted arrays."""
+    internal = np.flatnonzero(tree.children_left != TREE_LEAF)
+    left, right = tree.children_left[internal], tree.children_right[internal]
+    w = tree.weighted_n_node_samples
+    return (w[internal] / w[0]) * (
+        tree.impurity[internal]
+        - w[right] / w[internal] * tree.impurity[right]
+        - w[left] / w[internal] * tree.impurity[left]
+    )
+
+
+def test_random_selector_only_draws_splits_that_pass_min_impurity_decrease():
+    # One informative threshold among many useless ones: nearly uniform sampling would draw
+    # a useless split most of the time, and that must not turn the root into a leaf
+    # (decision 0012).
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 1))
+    y = (X[:, 0] > 0).astype(int)
+    flip = rng.random(400) < 0.1
+    y[flip] = 1 - y[flip]
+    sel = GainWeightedSelector(temperature=1e6)
+    for seed in range(10):
+        tree = (
+            DecisionTreeClassifier(selector=sel, min_impurity_decrease=0.05, random_state=seed)
+            .fit(X, y)
+            .tree_
+        )
+        assert tree.node_count > 1
+        assert np.all(improvements(tree) >= 0.05 - 1e-12)

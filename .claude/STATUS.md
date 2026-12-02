@@ -18,13 +18,12 @@
 
 - **Fase 1 terminada** (2026-12-01): árbol CART verificado contra sklearn en tres capas.
 - **Investigación:** preguntas congeladas en v1.0 (Q1 principal, Q3 secundaria; Q2 descartada), literatura activa.
-- **Fase 2 diseñada:** decisiones 0008–0011 y spec `.claude/specs/02-gain-weighted-selector.md`. Sin código todavía.
+- **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`.
 
 ## Próximo paso
 
-1. El usuario revisa la spec 02.
-2. M1 de la fase 2: `weight_fraction` en `CandidateSplits` + `GainWeightedSelector`, con sus tests.
-3. Piloto de calibración de T (spec 02, §8), registrado con `experiment-log` como exploratorio.
+1. Piloto de calibración de T (spec 02, §8), registrado con `experiment-log` como exploratorio.
+2. M2: `DietterichSelector` y `MultinomialSelector`.
 
 Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
 
@@ -39,7 +38,7 @@ Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) e
 git clone https://github.com/bravoivanagustin/gain-weighted-trees.git
 cd gain-weighted-trees
 uv sync               # instala Python 3.13 y las dependencias exactas de uv.lock
-uv run pytest         # tiene que dar 3671 tests en verde (~1 min)
+uv run pytest         # tiene que dar 3739 tests en verde (~1 min)
 uv run ruff check . && uv run ruff format --check .
 uv run python benchmarks/bench_fit.py   # tiempos contra sklearn (~1 min)
 ```

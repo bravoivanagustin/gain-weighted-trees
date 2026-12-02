@@ -102,6 +102,12 @@ class DecisionTreeClassifier(ClassifierMixin, BaseEstimator):
             min_samples_split = max(2, ceil(self.min_samples_split * n_samples))
         min_samples_split = max(min_samples_split, 2 * min_samples_leaf)
 
+        selector = BestSplitSelector() if self.selector is None else self.selector
+        # Selectors with parameters check them here, once, even if the root ends up a leaf
+        # (spec 02, §2). The protocol does not require the method.
+        if callable(getattr(selector, "validate", None)):
+            selector.validate()
+
         self.tree_ = build_tree(
             X,
             y_encoded.reshape(-1).astype(np.intp),
@@ -112,7 +118,7 @@ class DecisionTreeClassifier(ClassifierMixin, BaseEstimator):
             min_samples_leaf=min_samples_leaf,
             min_impurity_decrease=self.min_impurity_decrease,
             max_features=self._resolve_max_features(),
-            selector=BestSplitSelector() if self.selector is None else self.selector,
+            selector=selector,
             rng=np.random.default_rng(self.random_state),
         )
         return self

@@ -70,6 +70,22 @@ class Tree:
         return node
 
 
+def _improvement(candidates, impurity, weighted_n, weighted_n_samples, k=slice(None)):
+    """Weighted impurity decrease of every split, as ``impurity_improvement`` in sklearn.
+
+    Same formula and order of operations as ``_criterion.pyx``; ``gain`` would round
+    differently at the ``min_impurity_decrease`` boundary. Element-wise float64 numpy
+    operations round exactly like the scalar ones. ``k`` selects one split or all.
+    """
+    weight_left = candidates.weight_left[k]
+    weight_right = weighted_n - weight_left
+    return (weighted_n / weighted_n_samples) * (
+        impurity
+        - weight_right / weighted_n * candidates.impurity_right[k]
+        - weight_left / weighted_n * candidates.impurity_left[k]
+    )
+
+
 def build_tree(
     X,
     y,
@@ -132,6 +148,18 @@ def build_tree(
             rng=rng,
             weight_fraction=weighted_n / weighted_n_samples,
         )
+        # With min_impurity_decrease > 0, only splits that pass it are offered to the
+        # selector, so a random selector cannot draw a failing split and stop a node that a
+        # passing split would have split (decision 0012). With BestSplitSelector this is the
+        # same as checking only the best split, as sklearn does, unless the best and another
+        # split sit within rounding error of the threshold.
+        if min_impurity_decrease > 0 and len(candidates):
+            passes = (
+                _improvement(candidates, impurity, weighted_n, weighted_n_samples) + EPSILON
+                >= min_impurity_decrease
+            )
+            if not passes.all():
+                candidates = candidates.take(np.flatnonzero(passes))
         k = selector.select(candidates, rng)
         if k is None:
             continue
@@ -141,15 +169,7 @@ def build_tree(
                 f"[0, {len(candidates)})."
             )
 
-        # Same formula and order of operations as ``impurity_improvement`` in
-        # ``_criterion.pyx``; ``gain`` would round differently at the boundary.
-        weight_left = candidates.weight_left[k]
-        weight_right = weighted_n - weight_left
-        improvement = (weighted_n / weighted_n_samples) * (
-            impurity
-            - weight_right / weighted_n * candidates.impurity_right[k]
-            - weight_left / weighted_n * candidates.impurity_left[k]
-        )
+        improvement = _improvement(candidates, impurity, weighted_n, weighted_n_samples, k)
         if improvement + EPSILON < min_impurity_decrease:
             continue
 

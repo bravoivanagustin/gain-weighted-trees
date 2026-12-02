@@ -1,33 +1,17 @@
 """Exact distribution of GainWeightedSelector (spec 02, §2, §4.1 and §6.1)."""
 
 import math
+import warnings
+from decimal import Decimal
 
 import numpy as np
 import pytest
+from candidates import make_candidates
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from gwtree import BestSplitSelector, GainWeightedSelector, SplitSelector
+from gwtree import BestSplitSelector, DecisionTreeClassifier, GainWeightedSelector, SplitSelector
 from gwtree._selector import ZERO_GAIN
-from gwtree._splitter import CandidateSplits
-
-
-def make_candidates(gain, weighted_child_impurity=None, feature=None, weight_fraction=1.0):
-    gain = np.asarray(gain, dtype=np.float64)
-    m = len(gain)
-    # By default the proxy key ranks splits like the gain does (lower key = more gain).
-    key = -gain if weighted_child_impurity is None else weighted_child_impurity
-    return CandidateSplits(
-        feature=np.arange(m, dtype=np.intp) if feature is None else np.asarray(feature),
-        threshold=np.arange(m, dtype=np.float64),
-        gain=gain,
-        weighted_child_impurity=np.asarray(key, dtype=np.float64),
-        n_left=np.ones(m, dtype=np.intp),
-        weight_left=np.ones(m),
-        impurity_left=np.zeros(m),
-        impurity_right=np.zeros(m),
-        weight_fraction=weight_fraction,
-    )
 
 
 def softmax(logits):
@@ -74,50 +58,50 @@ def test_temperature_is_required():
     ],
 )
 def test_probabilities_by_hand(params, kept):
-    p = GainWeightedSelector(temperature=0.5, **params).probabilities(make_candidates(GAINS))
+    p = GainWeightedSelector(temperature=0.5, **params).probabilities(make_candidates(gain=GAINS))
     np.testing.assert_allclose(p, expected(kept, LOGITS), rtol=1e-12, atol=0)
 
 
 def test_top_p_reached_exactly_keeps_the_prefix():
     # Two equal gains: 0.5 each, so top_p=0.5 is reached by the first one alone.
-    p = GainWeightedSelector(temperature=1.0, top_p=0.5).probabilities(make_candidates([1, 1]))
+    p = GainWeightedSelector(temperature=1.0, top_p=0.5).probabilities(make_candidates(gain=[1, 1]))
     np.testing.assert_array_equal(p, [1.0, 0.0])
 
 
 def test_scale_weight_uses_the_node_weight_fraction():
     # 0.5 * gain = 0.2, 0.1, 0.05; with T = 0.1 the logits are again 0, -1, -1.5.
-    cands = make_candidates(GAINS, weight_fraction=0.5)
+    cands = make_candidates(gain=GAINS, weight_fraction=0.5)
     p = GainWeightedSelector(temperature=0.1, scale="weight").probabilities(cands)
     np.testing.assert_allclose(p, expected([0, 1, 3], LOGITS), rtol=1e-12, atol=0)
 
 
 def test_scale_max_is_invariant_to_the_scale_of_the_gain():
     sel = GainWeightedSelector(temperature=0.3, top_p=0.9)
-    a = sel.probabilities(make_candidates(GAINS))
-    b = sel.probabilities(make_candidates(np.array(GAINS) * 1e-3))
+    a = sel.probabilities(make_candidates(gain=GAINS))
+    b = sel.probabilities(make_candidates(gain=np.array(GAINS) * 1e-3))
     np.testing.assert_allclose(a, b, rtol=1e-12, atol=0)
 
 
 def test_scale_weight_is_not_invariant_to_the_node_weight():
     sel = GainWeightedSelector(temperature=0.1, scale="weight")
-    a = sel.probabilities(make_candidates(GAINS, weight_fraction=1.0))
-    b = sel.probabilities(make_candidates(GAINS, weight_fraction=0.1))
+    a = sel.probabilities(make_candidates(gain=GAINS, weight_fraction=1.0))
+    b = sel.probabilities(make_candidates(gain=GAINS, weight_fraction=0.1))
     assert a[0] > b[0]
 
 
 def test_tiny_temperature_is_one_hot_on_the_maximum():
-    p = GainWeightedSelector(temperature=1e-9).probabilities(make_candidates(GAINS))
+    p = GainWeightedSelector(temperature=1e-9).probabilities(make_candidates(gain=GAINS))
     np.testing.assert_array_equal(p, [1.0, 0.0, 0.0, 0.0])
 
 
 def test_huge_temperature_is_uniform_over_positive_gains():
-    p = GainWeightedSelector(temperature=1e9).probabilities(make_candidates(GAINS))
+    p = GainWeightedSelector(temperature=1e9).probabilities(make_candidates(gain=GAINS))
     np.testing.assert_allclose(p, [1 / 3, 1 / 3, 0.0, 1 / 3], atol=1e-6)
 
 
 def test_null_gains_get_zero_probability_when_some_gain_is_positive():
     gains = [0.0, ZERO_GAIN, 1e-17, 0.3, ZERO_GAIN * 2]
-    p = GainWeightedSelector(temperature=1e9).probabilities(make_candidates(gains))
+    p = GainWeightedSelector(temperature=1e9).probabilities(make_candidates(gain=gains))
     np.testing.assert_array_equal(p[:3] == 0, True)
     np.testing.assert_allclose(p[3:], [0.5, 0.5], atol=1e-6)
 
@@ -126,7 +110,7 @@ def test_null_gains_get_zero_probability_when_some_gain_is_positive():
 def test_all_null_gains_choose_like_the_best_selector(gains):
     # The key says the middle split is best; the selector must follow it, not the gain.
     key = [1.0, 0.5, 2.0][: len(gains)]
-    cands = make_candidates(gains, weighted_child_impurity=key)
+    cands = make_candidates(gain=gains, key=key)
     best = BestSplitSelector().select(cands, np.random.default_rng(0))
     p = GainWeightedSelector(temperature=1.0).probabilities(cands)
     assert p[best] == 1.0
@@ -136,22 +120,22 @@ def test_all_null_gains_choose_like_the_best_selector(gains):
 @pytest.mark.parametrize("params", [{}, {"top_k": 3, "top_p": 0.2, "scale": "weight"}])
 def test_zero_temperature_is_the_best_selector(params):
     # Ties in the key: BestSplitSelector takes the first one; so must T = 0.
-    cands = make_candidates([0.3, 0.3, 0.1], weighted_child_impurity=[1.0, 1.0, 2.0])
+    cands = make_candidates(gain=[0.3, 0.3, 0.1], key=[1.0, 1.0, 2.0])
     p = GainWeightedSelector(temperature=0.0, **params).probabilities(cands)
     np.testing.assert_array_equal(p, [1.0, 0.0, 0.0])
 
 
 def test_top_k_breaks_ties_in_canonical_order():
     p = GainWeightedSelector(temperature=1.0, top_k=2).probabilities(
-        make_candidates([0.1, 0.2, 0.2, 0.2])
+        make_candidates(gain=[0.1, 0.2, 0.2, 0.2])
     )
     np.testing.assert_allclose(p, [0.0, 0.5, 0.5, 0.0], rtol=1e-12)
 
 
 def test_no_candidates():
     sel = GainWeightedSelector(temperature=1.0)
-    assert sel.probabilities(make_candidates([])).shape == (0,)
-    assert sel.select(make_candidates([]), np.random.default_rng(0)) is None
+    assert sel.probabilities(make_candidates(gain=[])).shape == (0,)
+    assert sel.select(make_candidates(gain=[]), np.random.default_rng(0)) is None
 
 
 @pytest.mark.parametrize(
@@ -169,12 +153,30 @@ def test_no_candidates():
         {"temperature": 1.0, "top_p": 1.5},
         {"temperature": 1.0, "top_p": math.nan},
         {"temperature": 1.0, "scale": "min"},
+        {"temperature": 10**400},
+        {"temperature": Decimal("0.5")},
     ],
 )
 def test_invalid_parameters_raise_value_error(params):
     sel = GainWeightedSelector(**params)
     with pytest.raises(ValueError):
-        sel.select(make_candidates(GAINS), np.random.default_rng(0))
+        sel.probabilities(make_candidates(gain=GAINS))
+    with pytest.raises(ValueError):
+        sel.validate()
+
+
+def test_fit_validates_even_if_the_root_is_a_leaf():
+    X = np.arange(10.0).reshape(-1, 1)
+    clf = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=-1.0))
+    with pytest.raises(ValueError, match="temperature"):
+        clf.fit(X, np.zeros(10, dtype=int))
+
+
+def test_subnormal_temperature_does_not_warn():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        p = GainWeightedSelector(temperature=1e-320).probabilities(make_candidates(gain=GAINS))
+    np.testing.assert_array_equal(p, [1.0, 0.0, 0.0, 0.0])
 
 
 def test_repr():
@@ -201,7 +203,7 @@ gain_values = st.one_of(
 def test_probabilities_are_a_valid_distribution(
     gains, temperature, top_k, top_p, scale, weight_fraction
 ):
-    cands = make_candidates(gains, weight_fraction=weight_fraction)
+    cands = make_candidates(gain=gains, weight_fraction=weight_fraction)
     sel = GainWeightedSelector(temperature=temperature, top_k=top_k, top_p=top_p, scale=scale)
     p = sel.probabilities(cands)
     assert np.all(np.isfinite(p)) and np.all(p >= 0)

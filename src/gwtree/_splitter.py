@@ -4,7 +4,7 @@ The splitter returns **all** valid splits with their gain, not only the best one
 what lets phase 2 sample among them. Do not "optimize" it into returning the maximum.
 """
 
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, fields
 
 import numpy as np
 
@@ -32,33 +32,41 @@ class CandidateSplits:
     weight_left: np.ndarray  # float64, total weight on the left
     impurity_left: np.ndarray  # float64
     impurity_right: np.ndarray  # float64
-    # Scalar, not per split: W_t / W_root, the node's share of the tree's total weight
-    # (spec 02, §3). Used only by GainWeightedSelector(scale="weight").
+    # Node-level scalar, not per split (listed in NODE_FIELDS): W_t / W_root, the node's
+    # share of the tree's total weight (spec 02, §3). Used by GainWeightedSelector(scale=
+    # "weight").
     weight_fraction: float = 1.0
+
+    NODE_FIELDS = ("weight_fraction",)
 
     def __len__(self):
         return len(self.feature)
 
     @classmethod
-    def concatenate(cls, parts):
-        """Join the per-feature tables. ``weight_fraction`` is left at its default."""
+    def _split_fields(cls):
+        return [f.name for f in fields(cls) if f.name not in cls.NODE_FIELDS]
+
+    @classmethod
+    def concatenate(cls, parts, *, weight_fraction=1.0):
+        """Join per-feature tables of one node and attach the node-level values."""
         if not parts:
-            return cls(
-                feature=np.empty(0, dtype=np.intp),
-                threshold=np.empty(0),
-                gain=np.empty(0),
-                weighted_child_impurity=np.empty(0),
-                n_left=np.empty(0, dtype=np.intp),
-                weight_left=np.empty(0),
-                impurity_left=np.empty(0),
-                impurity_right=np.empty(0),
-            )
+            empty = {name: np.empty(0) for name in cls._split_fields()}
+            empty["feature"] = np.empty(0, dtype=np.intp)
+            empty["n_left"] = np.empty(0, dtype=np.intp)
+            return cls(**empty, weight_fraction=weight_fraction)
         return cls(
             **{
-                f.name: np.concatenate([getattr(p, f.name) for p in parts])
-                for f in fields(cls)
-                if f.name != "weight_fraction"
-            }
+                name: np.concatenate([getattr(p, name) for p in parts])
+                for name in cls._split_fields()
+            },
+            weight_fraction=weight_fraction,
+        )
+
+    def take(self, indices):
+        """The splits at ``indices``, in that order, with the same node-level values."""
+        return type(self)(
+            **{name: getattr(self, name)[indices] for name in self._split_fields()},
+            **{name: getattr(self, name) for name in self.NODE_FIELDS},
         )
 
 
@@ -163,4 +171,4 @@ def node_candidate_splits(
             n_constant += 1
         elif len(splits):
             parts.append(splits)
-    return replace(CandidateSplits.concatenate(parts), weight_fraction=weight_fraction)
+    return CandidateSplits.concatenate(parts, weight_fraction=weight_fraction)

@@ -24,13 +24,16 @@ Las decisiones que fijan el diseño son [0008](../../docs/decisions/0008-softmax
 ```
 src/gwtree/
 ├── _selector.py      # + GainWeightedSelector, DietterichSelector, MultinomialSelector
-├── _splitter.py      # + CandidateSplits.weight_fraction (§3)
-├── _tree.py          # + diagnóstico por nodo (§5)
+├── _splitter.py      # + CandidateSplits.weight_fraction y take (§3)
+├── _tree.py          # + filtro por min_impurity_decrease (§3) y diagnóstico por nodo (§5)
+├── classifier.py     # fit llama a selector.validate() si existe (§2)
 └── __init__.py       # exporta los tres selectores y BestSplitSelector
 tests/
-├── test_selector.py           # + §6.1
-├── test_selector_sampling.py  # §6.2 (frecuencias empíricas)
-└── test_tree_builder.py       # + §6.3
+├── candidates.py                    # make_candidates compartido
+├── test_selector.py                 # BestSplitSelector
+├── test_gain_weighted_selector.py   # §6.1 de GainWeightedSelector (uno por selector)
+├── test_selector_sampling.py        # §6.2 (frecuencias empíricas)
+└── test_tree_builder.py             # + §6.3
 ```
 
 `docs/open-questions.md`: preguntas 1–5 ya resueltas. README: los selectores van al ejemplo de uso y "Known differences" no cambia (ningún selector nuevo es CART).
@@ -55,7 +58,7 @@ def probabilities(self, candidates: CandidateSplits) -> np.ndarray:
 - **Límite voraz exacto** (0011): con T = 0 (`GainWeightedSelector`) o `k = 1` (`DietterichSelector`), el selector delega en `BestSplitSelector` y no consume el RNG. Con la misma semilla, el árbol es **bit a bit** el de la fase 1.
 - **Consumo del RNG:** cuando sortea, cada `select` hace exactamente **una** llamada `rng.random()` e invierte la distribución acumulada en orden canónico (`np.searchsorted(np.cumsum(p), u, side="right")`, acotado al último candidato con `p > 0`, porque la suma acumulada puede terminar apenas debajo de 1). `MultinomialSelector` hace dos (atributo y umbral). Nada de `rng.choice` con distinto consumo según `m`: así la reproducibilidad no depende de detalles de numpy.
 - **Orden canónico** (spec 01, §4.1): atributos en el orden sorteado, umbrales ascendentes. Todo desempate (top-k, top-p) usa el orden por ganancia descendente con `kind="stable"` sobre el orden canónico.
-- **Parámetros:** se guardan en `__init__` sin validar; se validan al usarse en `fit` con `ValueError` y mensaje claro. `__repr__` con los parámetros, como `BestSplitSelector`. Sin estado mutable: el mismo objeto sirve para varios árboles.
+- **Parámetros:** se guardan en `__init__` sin validar. Cada selector expone `validate()`, que tira `ValueError` con mensaje claro; `fit` lo llama una vez (aunque la raíz termine siendo hoja) y `probabilities` también. `select` no valida, para no repetirlo en cada nodo. `__repr__` con los parámetros, como `BestSplitSelector`. Sin estado mutable: el mismo objeto sirve para varios árboles.
 
 ---
 
@@ -63,7 +66,9 @@ def probabilities(self, candidates: CandidateSplits) -> np.ndarray:
 
 Se agrega un escalar `weight_fraction: float = 1.0` = `W_t / W_raíz` (peso del nodo sobre el peso total de las filas con peso > 0). Lo calcula el builder, que ya tiene los dos valores, y lo pasa a `node_candidate_splits`. `concatenate` no lo concatena (no es un array): se fija después con `dataclasses.replace`.
 
-Lo usa solo la variante `scale="weight"` (§4.1). No cambia ningún otro campo y `test_equivalence_sklearn.py` tiene que seguir en verde sin cambios.
+Lo usa solo la variante `scale="weight"` (§4.1). Los campos de nodo se listan en `CandidateSplits.NODE_FIELDS`; `concatenate(parts, weight_fraction=...)` y `take(indices)` los conservan. No cambia ningún otro campo y `test_equivalence_sklearn.py` tiene que seguir en verde sin cambios.
+
+**Filtro por `min_impurity_decrease`** ([0012](../../docs/decisions/0012-filtrar-cortes-por-min-impurity-decrease.md)): si es > 0, el builder le pasa al selector solo los candidatos cuya mejora lo cumple, para que un selector aleatorio no corte la rama al sortear un corte que no pasa.
 
 ---
 

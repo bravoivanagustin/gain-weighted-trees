@@ -311,3 +311,25 @@ def test_candidate_splits_compare_by_identity_and_are_hashable():
     assert cands == cands
     assert cands != other
     assert len({cands, other}) == 2
+
+
+def test_take_and_concatenate_keep_the_node_weight_fraction():
+    X = np.array([[0.0, 1.0], [1.0, 0.0], [2.0, 1.0], [3.0, 0.0]], dtype=np.float32)
+    y = np.array([0, 0, 1, 1], dtype=np.intp)
+    cands = node_candidate_splits(
+        X,
+        y,
+        np.ones(4),
+        np.arange(4),
+        n_classes=2,
+        max_features=2,
+        min_samples_leaf=1,
+        rng=np.random.default_rng(0),
+        weight_fraction=0.25,
+    )
+    assert cands.weight_fraction == 0.25
+    sub = cands.take(np.array([len(cands) - 1, 0]))
+    assert sub.weight_fraction == 0.25
+    assert len(sub) == 2
+    np.testing.assert_array_equal(sub.gain, cands.gain[[len(cands) - 1, 0]])
+    assert CandidateSplits.concatenate([], weight_fraction=0.5).weight_fraction == 0.5
