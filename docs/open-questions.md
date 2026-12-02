@@ -4,7 +4,7 @@ Son preguntas que salieron al revisar el proyecto y que **no bloquean la fase 1*
 
 ## Fase 2 — `GainWeightedSelector(alpha)`
 
-### 1. Sesgo por la cantidad de umbrales de cada atributo
+### 1. Sesgo por la cantidad de umbrales de cada atributo — resuelta en [0009](decisions/0009-sorteo-plano-sin-corregir-umbrales.md)
 Si el sorteo `p ∝ gain^α` se hace sobre **todos** los cortes candidatos del nodo, un atributo con muchos valores distintos aporta muchos más candidatos que uno binario y se lo elige más seguido, aunque sus cortes no sean mejores. Con α chico el efecto es fuerte.
 
 - **Opciones:** sorteo plano sobre todos los candidatos; dos etapas (primero el atributo, por ejemplo con su mejor ganancia, y después el umbral dentro de ese atributo, que ya está previsto en `CLAUDE.md`); normalizar por la cantidad de candidatos del atributo.
