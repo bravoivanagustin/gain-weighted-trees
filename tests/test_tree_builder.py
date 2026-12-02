@@ -6,7 +6,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from sklearn.datasets import load_breast_cancer
 
-from gwtree import BestSplitSelector, DecisionTreeClassifier, GainWeightedSelector
+from gwtree import (
+    BestSplitSelector,
+    DecisionTreeClassifier,
+    DietterichSelector,
+    GainWeightedSelector,
+    MultinomialSelector,
+)
 from gwtree._tree import TREE_LEAF, TREE_UNDEFINED
 
 TREE_FIELDS = [
@@ -373,24 +379,31 @@ def test_candidates_carry_the_node_weight_fraction():
     assert selector.fractions[0] == 1.0
 
 
+# Selectors whose exact greedy limit must grow the phase 1 tree (spec 02, §2 and §6.3).
+GREEDY_LIMITS = [
+    GainWeightedSelector(temperature=0.0),
+    GainWeightedSelector(temperature=0.0, top_k=3, top_p=0.5, scale="weight"),
+    DietterichSelector(k=1),
+]
+
+
 @pytest.mark.parametrize("max_features", [None, "sqrt"])
-@pytest.mark.parametrize("params", [{}, {"top_k": 3, "top_p": 0.5, "scale": "weight"}])
-def test_zero_temperature_grows_the_phase_1_tree(max_features, params):
+@pytest.mark.parametrize("greedy", GREEDY_LIMITS, ids=repr)
+def test_greedy_limit_grows_the_phase_1_tree(max_features, greedy):
     X, y = load_breast_cancer(return_X_y=True)
     kwargs = {"max_features": max_features, "random_state": 4}
     best = DecisionTreeClassifier(**kwargs).fit(X, y).tree_
-    zero = GainWeightedSelector(temperature=0.0, **params)
-    assert_same_tree(DecisionTreeClassifier(selector=zero, **kwargs).fit(X, y).tree_, best)
+    assert_same_tree(DecisionTreeClassifier(selector=greedy, **kwargs).fit(X, y).tree_, best)
 
 
-def test_zero_temperature_grows_the_phase_1_tree_with_ties():
+@pytest.mark.parametrize("greedy", GREEDY_LIMITS, ids=repr)
+def test_greedy_limit_grows_the_phase_1_tree_with_ties(greedy):
     # Few distinct values and noisy labels: many tied splits, also between features.
     rng = np.random.default_rng(0)
     X = rng.integers(0, 3, size=(300, 6)).astype(float)
     y = rng.integers(0, 3, size=300)
     best = DecisionTreeClassifier(random_state=2).fit(X, y).tree_
-    zero = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=0.0), random_state=2)
-    assert_same_tree(zero.fit(X, y).tree_, best)
+    assert_same_tree(DecisionTreeClassifier(selector=greedy, random_state=2).fit(X, y).tree_, best)
 
 
 @pytest.mark.parametrize(
@@ -399,10 +412,12 @@ def test_zero_temperature_grows_the_phase_1_tree_with_ties():
         GainWeightedSelector(temperature=1.0),  # spec 02, §6.3: T = 1, no truncation
         GainWeightedSelector(temperature=0.1, top_p=0.9),
         GainWeightedSelector(temperature=1e-3, top_p=0.9, scale="weight"),
+        DietterichSelector(),
+        MultinomialSelector(),
     ],
     ids=repr,
 )
-def test_gain_weighted_trees_are_reproducible_and_random(sel):
+def test_random_selector_trees_are_reproducible_and_random(sel):
     X, y = load_breast_cancer(return_X_y=True)
     a = DecisionTreeClassifier(selector=sel, random_state=1).fit(X, y).tree_
     b = DecisionTreeClassifier(selector=sel, random_state=1).fit(X, y).tree_
@@ -424,7 +439,12 @@ def improvements(tree):
     )
 
 
-def test_random_selector_only_draws_splits_that_pass_min_impurity_decrease():
+@pytest.mark.parametrize(
+    "sel",
+    [GainWeightedSelector(temperature=1e6), MultinomialSelector(b1=0.0, b2=0.0)],
+    ids=repr,
+)
+def test_random_selector_only_draws_splits_that_pass_min_impurity_decrease(sel):
     # One informative threshold among many useless ones: nearly uniform sampling would draw
     # a useless split most of the time, and that must not turn the root into a leaf
     # (decision 0012).
@@ -433,7 +453,6 @@ def test_random_selector_only_draws_splits_that_pass_min_impurity_decrease():
     y = (X[:, 0] > 0).astype(int)
     flip = rng.random(400) < 0.1
     y[flip] = 1 - y[flip]
-    sel = GainWeightedSelector(temperature=1e6)
     for seed in range(10):
         tree = (
             DecisionTreeClassifier(selector=sel, min_impurity_decrease=0.05, random_state=seed)

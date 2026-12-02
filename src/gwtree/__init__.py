@@ -2,14 +2,22 @@
 
 from importlib.metadata import version
 
-from gwtree._selector import BestSplitSelector, GainWeightedSelector, SplitSelector
+from gwtree._selector import (
+    BestSplitSelector,
+    DietterichSelector,
+    GainWeightedSelector,
+    MultinomialSelector,
+    SplitSelector,
+)
 from gwtree.classifier import DecisionTreeClassifier
 from gwtree.export import export_text
 
 __all__ = [
     "BestSplitSelector",
     "DecisionTreeClassifier",
+    "DietterichSelector",
     "GainWeightedSelector",
+    "MultinomialSelector",
     "SplitSelector",
     "export_text",
 ]

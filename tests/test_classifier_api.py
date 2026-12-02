@@ -7,7 +7,13 @@ from sklearn.datasets import load_iris
 from sklearn.exceptions import NotFittedError
 from sklearn.model_selection import cross_val_score
 
-from gwtree import BestSplitSelector, DecisionTreeClassifier, GainWeightedSelector
+from gwtree import (
+    BestSplitSelector,
+    DecisionTreeClassifier,
+    DietterichSelector,
+    GainWeightedSelector,
+    MultinomialSelector,
+)
 
 
 def test_init_only_stores_parameters():
@@ -189,17 +195,29 @@ def test_integer_seed_refits_identically_generator_advances():
 # --- phase 2 selectors through the estimator API (spec 02, §6.3) --------------------------
 
 
-def test_gain_weighted_selector_works_with_clone_and_cross_validation():
+@pytest.mark.parametrize(
+    "selector",
+    [GainWeightedSelector(temperature=0.1), DietterichSelector(), MultinomialSelector()],
+    ids=repr,
+)
+def test_phase_2_selectors_work_with_clone_and_cross_validation(selector):
     X, y = load_iris(return_X_y=True)
-    clf = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=0.1), random_state=0)
+    clf = DecisionTreeClassifier(selector=selector, random_state=0)
     copy = clone(clf)
     assert repr(copy.selector) == repr(clf.selector)
     scores = cross_val_score(clf, X, y, cv=3)
     assert scores.shape == (3,)
 
 
-def test_invalid_selector_parameters_raise_on_fit():
+@pytest.mark.parametrize(
+    ("selector", "name"),
+    [
+        (GainWeightedSelector(temperature=-1.0), "temperature"),
+        (DietterichSelector(k=0), "k"),
+        (MultinomialSelector(b1=-1.0), "b1"),
+    ],
+)
+def test_invalid_selector_parameters_raise_on_fit(selector, name):
     X, y = load_iris(return_X_y=True)
-    clf = DecisionTreeClassifier(selector=GainWeightedSelector(temperature=-1.0))
-    with pytest.raises(ValueError, match="temperature"):
-        clf.fit(X, y)
+    with pytest.raises(ValueError, match=name):
+        DecisionTreeClassifier(selector=selector).fit(X, y)
