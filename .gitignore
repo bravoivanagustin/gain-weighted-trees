@@ -16,11 +16,13 @@ htmlcov/
 .env
 .claude/settings.local.json
 
-# Data and artifacts
-data/
+# Data and artifacts (the test-split manifest and run metadata are versioned)
+data/*
+!data/manifest.json
 models/
 outputs/
-runs/
+runs/*/*
+!runs/*/meta.json
 
 # Large media
 *.gif

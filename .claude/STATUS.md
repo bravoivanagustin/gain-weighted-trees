@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-12-01. Actualizar este archivo al terminar cada sesión de trabajo.
+Última actualización: 2026-12-02. Actualizar este archivo al terminar cada sesión de trabajo.
 
 ## Dónde está cada cosa
 
@@ -12,6 +12,7 @@
 | `docs/decisions/` | Decisiones de diseño con sus alternativas descartadas (0001–0007) |
 | `docs/open-questions.md` | Preguntas abiertas de las fases 2–4 |
 | `README.md` | Cara pública, en inglés, con "Known differences from scikit-learn" |
+| `docs/project/` | Documentos de investigación de la suite `research` (brief, preguntas, literatura, datos, diseño, log, crónica). Excepciones locales en `CLAUDE.md` |
 
 ## Resuelto
 
@@ -41,13 +42,13 @@
 - **M4 cerrado (2026-11-28):** `feature_importances_` (`Tree.compute_feature_importances(normalize=True)`, misma firma que sklearn; `Tree` guarda `n_features`) y `export_text` en `export.py`. Diferencias de `export_text` con sklearn, documentadas en el README: imprime el árbol entero (sklearn trunca debajo de la profundidad 10) y con una sola clase imprime la etiqueta (sklearn imprime el índice 0).
 - **M5 cerrado (2026-12-01), fase 1 terminada:** `benchmarks/bench_fit.py` (mediana de 5 corridas contra sklearn; `--quick` para el test de humo, sin objetivos). Los tres objetivos de §8 se cumplen: `fit` de breast_cancer 0.07–0.17 s (el margen más chico), `fit` de 10 000×20 1.6–2.4 s, `predict` de 100 000 filas 0.03–0.06 s; de 3 a 14 veces más lento que sklearn. El 89 % del `fit` está en `_feature_splits`, repartido en muchas operaciones chicas de numpy. **No se optimiza** → `0007`: las optimizaciones postergadas del M1–M2 se reconsideran con el bosque medido y el presupuesto de la pregunta 7 (referencia: ~0.5 s por árbol con `max_features="sqrt"` en 10 000×20, ~50 s por bosque de 100 árboles). README con ejemplo de uso y tablas de equivalencia y benchmark.
   - Del `/code-review` se aplicaron todos los hallazgos (todos sobre el benchmark): objetivo de `predict` atado al tamaño de §8 (`--quick` no evalúa objetivos), test de humo rápido y que verifica los números, corrida de calentamiento, ratio sin división por cero, `-OO`, tipos `Callable`, y rangos con fecha y commit en el README. El test de humo además era intermitente (`predict` de 1000 filas se imprimía como `0.000`): ahora usa 4 decimales.
+- **Suite de investigación adoptada (2026-12-02):** plugins `research` y `repo` (workbench). `docs/project/` con `CONVENTIONS.md` (copia sin cambios), brief v0.1 activo y log. Decidido: Conventional Commits desde ahora, crónica con `project-chronicle`, decisiones siguen en `docs/decisions/`, commits directos en `main`; la spec 04 se reemplaza por `docs/project/04-design.md`; resultados en `runs/` + `log.md`. `.gitignore` versiona `data/manifest.json` y `runs/*/meta.json`.
 - **Menor:** `pyproject.toml` pide `uv_build>=0.10,<0.11` y uv avisa con versiones más nuevas (0.13 acá). Funciona; revisarlo cuando convenga.
 
 ## Pendiente, en orden
 
-1. **Decidir si se adopta la suite de skills `research@workbench`** (instalada el 2026-12-01: `research-framing`, `literature-scout`, `experiment-design`, `experiment-log`, `results-review`, etc.). Usa su propia carpeta `docs/project/`, que se superpone con `STATUS.md`, las specs, `docs/decisions/` y `docs/open-questions.md`: si se adopta, decidir qué se mueve y registrarlo como decisión.
-2. **Antes de la fase 2:** resolver las preguntas 1–5 de `docs/open-questions.md` y escribir `02-gain-weighted-selector.md`. Conviene además buscar trabajo previo que muestree cortes según su ganancia.
-3. **Con el bosque de la fase 3 medido:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7) y, según eso, retomar las optimizaciones de `0007`.
+1. **Antes de la fase 2:** `research-framing` sobre las preguntas semilla del brief → `literature-scout` (¿alguien ya muestrea cortes según su ganancia?) → resolver las preguntas 1–5 de `docs/open-questions.md` → escribir `02-gain-weighted-selector.md`.
+2. **Con el bosque de la fase 3 medido:** estimar el presupuesto de cómputo de la fase 4 (pregunta 7) y, según eso, retomar las optimizaciones de `0007`.
 
 ## Cómo retomar en otra computadora
 

@@ -13,20 +13,38 @@ Investigación sobre **cómo reducir la varianza de Random Forest** cambiando la
 
 ## Fases
 
-1. **[ACTUAL] Árbol CART propio en numpy**, verificado nodo por nodo contra `sklearn.tree.DecisionTreeClassifier`. La especificación completa está en `.claude/specs/01-cart-tree.md`: leerla antes de tocar código.
-2. `GainWeightedSelector(alpha)`: selección ponderada, también en una variante de dos etapas (primero el atributo, después el umbral).
+1. **[TERMINADA] Árbol CART propio en numpy**, verificado nodo por nodo contra `sklearn.tree.DecisionTreeClassifier`. La especificación completa está en `.claude/specs/01-cart-tree.md`: leerla antes de tocar código.
+2. **[SIGUIENTE]** `GainWeightedSelector(alpha)`: selección ponderada, también en una variante de dos etapas (primero el atributo, después el umbral).
 3. Bosque propio: bootstrap + `max_features` + selector.
-4. Experimentos: sesgo, varianza y `ρ` en función de α, contra RF, ExtraTrees y Dietterich top-k.
+4. Experimentos: sesgo, varianza y `ρ` en función de α, contra RF, ExtraTrees y Dietterich top-k. El plan es `docs/project/04-design.md` (no hay spec `04-…`).
 
 No adelantar fases. Una fase empieza cuando la anterior tiene todos sus tests en verde.
 
-Las specs viven en `.claude/specs/`, una por fase, con el formato `NN-nombre.md`, donde `NN` es el número de fase (por ejemplo, `02-gain-weighted-selector.md`). `00-roadmap.md` es el plan maestro.
+Las specs viven en `.claude/specs/`, una por fase de software (1–3), con el formato `NN-nombre.md`, donde `NN` es el número de fase (por ejemplo, `02-gain-weighted-selector.md`). `00-roadmap.md` es el plan maestro.
+
+Antes de la fase 2 van el framing de las preguntas de investigación y la búsqueda bibliográfica (`docs/project/01-questions.md` y `02-literature.md`). Las preguntas se congelan antes de que la fase 3 entrene el primer bosque cuyos resultados se miren: los controles de corrección (equivalencia con sklearn, "α → ∞ reproduce RF") no cuentan como mirar resultados.
 
 ## Contexto y estado
 
 - **`.claude/STATUS.md`**: qué está resuelto, qué falta y cómo retomar. Leerlo al empezar una sesión y actualizarlo al terminarla.
 - **`docs/decisions/`**: decisiones de diseño con sus alternativas descartadas. Antes de cambiar algo que una decisión fija, leerla; si se cambia, escribir una decisión nueva que la reemplace.
-- **`docs/open-questions.md`**: preguntas abiertas de las fases 2–4.
+- **`docs/open-questions.md`**: preguntas abiertas de diseño de las fases 2–4 (no son preguntas de investigación; esas van en `docs/project/01-questions.md`).
+
+## Research project docs
+This project is managed with docs/project/. Read docs/project/CONVENTIONS.md
+and docs/project/00-brief.md before planning any research or analysis work.
+Cite question/hypothesis/experiment IDs (Q, H, E) when discussing results.
+Day-to-day notes and follow-ups live in docs/project/chronicle.md.
+
+### Excepciones locales a `docs/project/CONVENTIONS.md`
+
+`CONVENTIONS.md` es una copia sin cambios de la suite de investigación; estas reglas de este proyecto mandan sobre ella y sobre las reglas de git del plugin `repo`:
+
+- **Decisiones:** un solo registro, `docs/decisions/NNNN-titulo.md` (0001, 0002, …). No se usa `docs/project/decisions/`. Una referencia `D007` de la suite equivale a `docs/decisions/0007-…`.
+- **Git:** commits directos en `main`, sin ramas ni PRs (decisión del usuario, 2026-11-28). Los mensajes siguen Conventional Commits desde el 2026-12-02 (`feat(selector): …`, ≤ 50 caracteres, sin IDs de hitos ni de investigación).
+- **Estado:** `.claude/STATUS.md` sigue siendo el estado de ingeniería y cómo retomar; `docs/project/chronicle.md` (skill `project-chronicle`) es la crónica del día a día. Orden de lectura al empezar una sesión: `STATUS.md` → `docs/project/00-brief.md` → la spec de la fase actual.
+- **Resultados:** cada corrida se registra con `experiment-log` en `docs/project/log.md` y `runs/E###/` (solo `meta.json` va a git).
+- **Controles de corrección del software** (tests de equivalencia, benchmarks) no son experimentos y no van al log.
 
 ## Comandos
 
@@ -77,5 +95,5 @@ classifier.fit → builder (pila, depth-first, preorden)
 - Comparar siempre con los mismos `n_estimators`, `max_features`, datos y particiones para todos los métodos.
 - Usar validación cruzada repetida con varias semillas y reportar media ± desvío. **Nunca elegir semillas ni hiperparámetros mirando el test.**
 - Medir el mecanismo, no solo el accuracy: error medio de cada árbol, correlación promedio entre árboles y varianza de las predicciones entre bosques entrenados con distintas semillas.
-- Los resultados van a `experiments/results/` con la config, la semilla y el commit, para poder regenerar cada número y cada gráfico.
+- Cada corrida se registra con `experiment-log` (`docs/project/log.md` y `runs/E###/meta.json`, con la config, las semillas y el commit), para poder regenerar cada número y cada gráfico.
 - Antes de afirmar que el método reduce la varianza, controlar que tu bosque con α → ∞ reproduzca a `RandomForestClassifier` en distribución. Si no lo reproduce, las diferencias pueden ser bugs y no el método.
