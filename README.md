@@ -8,8 +8,9 @@ Done so far:
 
 1. A CART decision tree written in NumPy and checked node by node against scikit-learn. Its split choice is delegated to a pluggable *selector*.
 2. The selectors: `GainWeightedSelector` and the two published methods it is compared with, `DietterichSelector` and `MultinomialSelector`.
+3. A random forest built from those trees (bootstrap, `max_features` and a selector), checked against scikit-learn's `RandomForestClassifier`.
 
-Next is a forest (bootstrap, `max_features` and a selector), and then the experiments.
+Next are the experiments.
 
 ## Installation
 
@@ -62,6 +63,23 @@ clf.tree_.n_candidates  # per node: candidate splits found (-1 in leaves)
 
 The fitted tree also records, for every internal node, how many candidate splits there were (`tree_.n_candidates`) and how many of them belonged to the chosen feature (`tree_.n_feature_candidates`).
 
+### Forest
+
+`gwtree.RandomForestClassifier` builds its trees like scikit-learn's: each tree gets a bootstrap sample as integer sample weights and draws `max_features` features per node. Any selector can be plugged in, and `tree_proba` returns every tree's probabilities, which is what the variance and correlation measurements need.
+
+```python
+from gwtree import GainWeightedSelector, RandomForestClassifier
+
+forest = RandomForestClassifier(
+    n_estimators=100, selector=GainWeightedSelector(temperature=0.03), random_state=0
+)
+forest.fit(X_train, y_train)
+forest.predict_proba(X_test)  # mean of the trees, shape (n, n_classes)
+forest.tree_proba(X_test)  # every tree, shape (n_estimators, n, n_classes)
+```
+
+With the default `BestSplitSelector` (or `temperature=0`) it is Breiman's random forest. Each tree gets its own random generator, spawned from `random_state`, and draws its bootstrap from it first. So the same seed gives every selector the same bootstrap samples, and the first trees of a forest do not depend on `n_estimators`.
+
 Where the reimplementations of Dietterich's and Bai et al.'s methods differ from the originals, and why, is in [`docs/decisions/0013`](docs/decisions/0013-fidelidad-de-dietterich-y-multinomial-rf.md) (in Spanish).
 
 ## Equivalence with scikit-learn
@@ -76,6 +94,8 @@ Where the reimplementations of Dietterich's and Bai et al.'s methods differ from
 
 With several features, trees can differ from scikit-learn's only where splits are tied (see below), which is why layer 2 checks each node rather than the whole tree.
 
+`tests/test_forest_vs_sklearn.py` checks the forest. Each of its trees passes layers 1 and 2 against a scikit-learn tree fitted on the same bootstrap weights. With `temperature=0` the forest matches `sklearn.ensemble.RandomForestClassifier` in distribution: paired differences over 30 seeds, on iris, breast_cancer, wine and a synthetic dataset, in forest accuracy and Brier score, in each tree's Brier score, depth and leaves, and in the variance and tree correlation measured as in the experiments. Each difference is bounded with a Bonferroni correction over the 92 comparisons. These controls take about 20 minutes and run with `uv run pytest -m control`.
+
 ## Performance
 
 `uv run python benchmarks/bench_fit.py` prints the median of 5 runs for each case. The ranges below are over 5 such runs on 2026-12-01 (commit `59f8e3c`; Python 3.13, NumPy 2.5, scikit-learn 1.8, a shared aarch64 VM with 2 cores, so timings are noisy):
@@ -85,6 +105,7 @@ With several features, trees can differ from scikit-learn's only where splits ar
 | `fit` breast_cancer (569×30) | 0.07–0.17 s | 0.008–0.013 s | < 0.2 s |
 | `fit` `make_classification(10_000, 20)` | 1.6–2.4 s | 0.25–0.57 s | < 5 s |
 | `predict` 100,000 rows | 0.03–0.06 s | 0.009–0.016 s | < 0.5 s |
+| `fit` forest of 100 trees, `max_features=5`, `make_classification(1700, 20)` (2026-12-03, one run) | 8.0 s | 0.56 s (`n_jobs=1`) | < 10 s |
 
 The tree is pure NumPy and roughly 3–14× slower than scikit-learn's Cython. The splitter returns every candidate split of a node, not only the best one, because the gain-weighted selectors need all of them.
 
@@ -100,7 +121,8 @@ The benchmark also fits `make_classification(10_000, 20)` with each selector and
 ## Development
 
 ```bash
-uv run pytest
+uv run pytest                 # ~1 min
+uv run pytest -m control      # the forest against scikit-learn in distribution, ~20 min
 uv run ruff check . && uv run ruff format --check .
 uv run python benchmarks/bench_fit.py
 ```
@@ -112,6 +134,7 @@ The tree is designed to differ from `sklearn.tree.DecisionTreeClassifier` in the
 - **Tie-breaking between features.** When several features give the same maximum gain, the split is chosen by this package's own random feature order, not scikit-learn's. Any tied split is a valid CART split, so trees can differ from scikit-learn's at those nodes.
 - **Sample weights.** `sample_weight` must be non-negative integers, which is what bootstrap resampling produces. With integer weights the weighted class counts are exact, so ties between splits are resolved exactly as in scikit-learn.
 - **`export_text`.** The whole tree is printed, while scikit-learn's version truncates below depth 10 by default, and a single-class tree prints its label where scikit-learn prints the index `0`. Otherwise the output is identical.
+- **Random numbers.** Bootstrap samples, feature draws and tie-breaks come from NumPy generators spawned per tree, not from scikit-learn's `RandomState` seeds, so a forest with the same `random_state` is a different draw from the same distribution.
 - **Missing values.** `NaN` in `X` raises `ValueError`; scikit-learn routes missing values to a learned child. Supporting them would add a second choice per split that the gain-weighted sampling would also have to weight.
 
 ## License

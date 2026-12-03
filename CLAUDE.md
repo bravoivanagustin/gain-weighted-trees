@@ -51,7 +51,8 @@ Day-to-day notes and follow-ups live in docs/project/chronicle.md.
 
 ```bash
 uv sync                                   # instalar dependencias
-uv run pytest                             # todos los tests
+uv run pytest                             # todos los tests salvo los controles largos (~1.5 min)
+uv run pytest -m control                  # bosque con T = 0 contra RF de sklearn (~20 min); correrlo si cambian el árbol, los selectores o el bosque
 uv run pytest tests/test_equivalence_sklearn.py -x   # equivalencia con sklearn
 uv run ruff check . && uv run ruff format --check .
 uv run python benchmarks/bench_fit.py     # tiempos contra sklearn

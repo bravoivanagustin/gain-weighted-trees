@@ -1,5 +1,5 @@
-"""Fit and predict times against sklearn (spec 01, §8) and the cost of each selector
-(spec 02, §7).
+"""Fit and predict times against sklearn (spec 01, §8), a forest of 100 trees (spec 03,
+§6) and the cost of each selector (spec 02, §7).
 
 Prints the median of ``--repeats`` runs for each case (after one warm-up run), sklearn's
 time and the target; then how much of each selector's fit is spent in ``select``
@@ -20,6 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 import sklearn
 from sklearn.datasets import load_breast_cancer, make_classification
+from sklearn.ensemble import RandomForestClassifier as SkRandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier as SkDecisionTreeClassifier
 
 from gwtree import (
@@ -28,10 +29,12 @@ from gwtree import (
     DietterichSelector,
     GainWeightedSelector,
     MultinomialSelector,
+    RandomForestClassifier,
 )
 
-FULL_SIZES = {"fit_rows": 10_000, "predict_rows": 100_000}
-QUICK_SIZES = {"fit_rows": 500, "predict_rows": 1_000}
+# forest_rows: a training set of the experimental design (spec 03, §6).
+FULL_SIZES = {"fit_rows": 10_000, "predict_rows": 100_000, "forest_rows": 1_700}
+QUICK_SIZES = {"fit_rows": 500, "predict_rows": 1_000, "forest_rows": 300}
 
 
 @dataclass
@@ -52,11 +55,12 @@ def median_time(fn, repeats):
     return float(np.median(times))
 
 
-def build_cases(fit_rows, predict_rows):
+def build_cases(fit_rows, predict_rows, forest_rows):
     X_bc, y_bc = load_breast_cancer(return_X_y=True)
     X_mc, y_mc = make_classification(n_samples=fit_rows, n_features=20, random_state=0)
     X_pred, _ = make_classification(n_samples=predict_rows, n_features=20, random_state=1)
 
+    X_f, y_f = make_classification(n_samples=forest_rows, n_features=20, random_state=2)
     ours_mc = DecisionTreeClassifier(random_state=0).fit(X_mc, y_mc)
     sk_mc = SkDecisionTreeClassifier(random_state=0).fit(X_mc, y_mc)
 
@@ -78,6 +82,14 @@ def build_cases(fit_rows, predict_rows):
             0.5,
             lambda: ours_mc.predict(X_pred),
             lambda: sk_mc.predict(X_pred),
+        ),
+        Case(
+            f"fit forest, 100 trees ({forest_rows}x20)",
+            10.0,
+            lambda: RandomForestClassifier(max_features=5, random_state=0).fit(X_f, y_f),
+            lambda: SkRandomForestClassifier(max_features=5, n_jobs=1, random_state=0).fit(
+                X_f, y_f
+            ),
         ),
     ]
 

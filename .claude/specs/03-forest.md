@@ -62,15 +62,16 @@ class RandomForestClassifier(ClassifierMixin, BaseEstimator):
 
 - Los parámetros y sus defaults son los de `sklearn.ensemble.RandomForestClassifier` en lo que comparten. `max_features="sqrt"` es `max(1, int(sqrt(d)))`, o sea **piso**, como en sklearn y en nuestro árbol. El diseño usa `⌈√d⌉` y lo pasa como entero.
 - Atributos después de `fit`: `estimators_` (lista de `DecisionTreeClassifier` de `gwtree`), `classes_`, `n_classes_`, `n_features_in_` (y `feature_names_in_` si corresponde), como sklearn.
-- `__init__` solo guarda parámetros. `fit` valida los parámetros (`_parameter_constraints`, como el árbol, más `n_estimators ≥ 1` y `bootstrap` booleano), valida `X` e `y` **una sola vez** y llama a `selector.validate()` si existe.
-- `predict_proba(X) = tree_proba(X).mean(axis=0)`. Es exactamente lo que hace sklearn (suma de `predict_proba` de cada árbol dividida por M). Las identidades de 0016 se calculan sobre `tree_proba`, así que tienen que salir del mismo array.
+- `__init__` solo guarda parámetros. `fit` valida los parámetros (`_parameter_constraints`, como el árbol, más `n_estimators ≥ 1` y `bootstrap` booleano), valida `X` e `y` y llama a `selector.validate()` si existe. Cada árbol repite la validación de su propio `fit`: es barata frente al árbol y evitarla obligaría a tocar el árbol (§8).
+- Los atributos ajustados se asignan recién cuando están todos los árboles: un `fit` que falla deja el bosque sin ajustar.
+- `predict_proba(X)` suma las probabilidades árbol por árbol y divide por M, como sklearn, sin armar el array `(M, n, C)`. Coincide con `tree_proba(X).mean(axis=0)` salvo redondeo. Las identidades de 0016 se calculan sobre `tree_proba`, así que salen todas del mismo array.
 
 ---
 
 ## 3. `fit`
 
 1. Valida y codifica: `classes_, y_enc = np.unique(y, return_inverse=True)`; `X` a float32 C-contiguo.
-2. `rng = np.random.default_rng(random_state)`; `children = rng.spawn(n_estimators)` (0017).
+2. `rng = np.random.default_rng(random_state)`; `children = rng.spawn(n_estimators)` (0017). Con un `Generator` como `random_state`, `spawn` avanza su contador de hijos y no su secuencia de números: dos `fit` seguidos dan bosques distintos y dos copias del mismo `Generator` dan el mismo bosque.
 3. Para cada árbol t, con `g = children[t]`:
    - si `bootstrap`: `indices = g.integers(0, n, size=n)`; `w = np.bincount(indices, minlength=n).astype(float64)`; si no, `w = ones(n)`;
    - `tree = DecisionTreeClassifier(<parámetros del árbol>, random_state=g, selector=selector)`; `tree.fit(X, y_enc, sample_weight=w)`.
@@ -108,13 +109,16 @@ Para cada árbol de nuestro bosque con `BestSplitSelector`, se entrena `sklearn.
 
 Esto verifica que el bosque arma bien el bootstrap y le pasa bien los parámetros al árbol; la capa 3 del bosque es §5.3.
 
-### 5.3 Control "T = 0 reproduce RF" en distribución (`test_forest_vs_sklearn.py`, `slow`)
-Nuestro bosque con `GainWeightedSelector(temperature=0)` contra `sklearn.ensemble.RandomForestClassifier`, con los mismos `n_estimators`, `max_features`, `min_samples_leaf` y `bootstrap=True`. Criterio pareado de [0006](../../docs/decisions/0006-criterio-capa-3.md): con S semillas, `d_s = métrica_nuestra − métrica_sklearn` y pasa si `|mean(d)| ≤ 3 · std(d, ddof=1) / sqrt(S)`. Cada semilla fija la partición, compartida por los dos bosques. Datos: `load_iris`, `load_breast_cancer`, `load_wine` y `make_classification(n_samples=600, n_features=20, n_informative=5, random_state=s)`. **Nunca** los datasets del proyecto (0015).
+### 5.3 Control "T = 0 reproduce RF" en distribución (`test_forest_vs_sklearn.py`, marca `control`)
+Nuestro bosque con `GainWeightedSelector(temperature=0)` contra `sklearn.ensemble.RandomForestClassifier`, con los mismos `n_estimators`, `max_features`, `min_samples_leaf` y `bootstrap=True`. Comparación pareada: con S = 30 semillas, `d_s = métrica_nuestra − métrica_sklearn`. Pasa si `|mean(d)|` es a lo sumo `t_{1 − α/(2m), S−1}` errores estándar, con α = 0.01 para todo el conjunto y m = 92 comparaciones (~4.6 errores estándar; decisión [0018](../../docs/decisions/0018-margen-de-los-controles-del-bosque.md), que extiende [0006](../../docs/decisions/0006-criterio-capa-3.md)). Cada semilla fija la partición, compartida por los dos bosques. Datos: `load_iris`, `load_breast_cancer`, `load_wine` y `make_classification(n_samples=600, n_features=20, n_informative=5, random_state=s)`. **Nunca** los datasets del proyecto (0015).
 
-1. **Predicción** (S = 30, partición `train_test_split(test_size=0.3, stratify=y, random_state=s)`, M = 100), con `max_features` en {`"sqrt"`, `None`} y `min_samples_leaf` en {1, 5}: accuracy y Brier del bosque en test; profundidad media, hojas medias y Brier medio de los árboles.
-2. **Mecanismo** (S = 10, solo `"sqrt"` y `min_samples_leaf = 1`, en breast_cancer y `make_classification`): el protocolo de 0016 en chico. Con semilla s, un tercio de test estratificado y el resto como pool; K = 10 conjuntos de entrenamiento de la mitad del pool sin reposición (semillas s·100 + k), M = 50; `summarize` de `analysis/forest_decomposition.py` sobre los dos bosques. Se comparan ρ̄, σ², V_M y el Brier de cada árbol, y `check_identities` tiene que pasar en los dos.
+1. **Predicción** (partición `train_test_split(test_size=0.3, stratify=y, random_state=s)`, M = 100), con `max_features` en {`"sqrt"`, `None`} y `min_samples_leaf` en {1, 5}: accuracy y Brier del bosque en test; profundidad media, hojas medias y Brier medio de los árboles. 80 comparaciones.
+2. **Mecanismo** (solo `"sqrt"` y `min_samples_leaf = 1`, en breast_cancer y `make_classification`): el protocolo de 0016 en chico. Con semilla s, un tercio de test estratificado y el resto como pool; K = 10 conjuntos de entrenamiento de la mitad del pool sin reposición (semillas s·100 + k), M = 50; `summarize` de `analysis/forest_decomposition.py` sobre los dos bosques. Se comparan ρ̄, σ², V_M y el Brier de cada árbol, y `check_identities` tiene que pasar en los dos. 8 comparaciones.
+3. **Árbol por árbol con los mismos pesos** (breast_cancer y wine; 200 particiones × 20 árboles, `max_features=None`): nuestro árbol y el de sklearn con el mismo bootstrap, donde solo puede diferir el desempate entre cortes de igual ganancia. Brier en test y cantidad de hojas. Los árboles de una partición comparten los datos, así que la unidad es la partición: se promedian sus 20 diferencias y el test va sobre las 200 medias. 4 comparaciones.
 
-Con las semillas fijas el test es determinista. Si falla, se investiga; no se cambian las semillas (0006). Hay 4 datasets × 4 combinaciones × 5 métricas en la parte 1 y 2 × 4 en la parte 2, así que una falsa alarma ocasional (~0.3 % por comparación) es posible: si falla una sola comparación aislada, se reporta con su valor y se investiga antes de decidir que es azar.
+Con las semillas fijas el test es determinista. Si todas las diferencias de una métrica son iguales, pasa solo si son 0 (un corrimiento constante es un sesgo, no ruido). Si falla, se investiga; no se cambian las semillas (0006). m se calcula en el test a partir de los datasets, la grilla y las métricas, así que sigue cualquier cambio. La historia de cómo se llegó a este margen (dos fallas aisladas con 3 errores estándar, investigadas) está en 0018.
+
+Tardan ~20 minutos, así que `tests/conftest.py` los saltea salvo que `-m` los nombre: `uv run pytest -m control`. Se corren al cerrar el M2 y cada vez que cambie el bosque, el árbol o los selectores.
 
 ---
 
@@ -140,5 +144,5 @@ Cada hito cierra con `/code-review` sobre sus cambios. **Definición de terminad
 
 - Tests primero, por hitos y en orden; no avanzar con tests rojos.
 - No tocar el árbol, el splitter ni los selectores. Si el bosque necesita algo de ellos, se discute antes.
-- Si algo de esta spec contradice una decisión (0002, 0006, 0016, 0017), gana la decisión y se corrige la spec.
+- Si algo de esta spec contradice una decisión (0002, 0006, 0016, 0017, 0018), gana la decisión y se corrige la spec.
 - Los controles de §5 son de corrección: no son experimentos y no van al log. No se mira el rendimiento de la familia con T > 0 en esta fase, salvo los tests de unidad que solo verifican reproducibilidad y bootstrap común.

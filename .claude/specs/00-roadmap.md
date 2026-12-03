@@ -8,7 +8,7 @@ Este documento es el plan maestro. Cubre las 4 fases con distinto nivel de detal
 |---|---|---|---|---|
 | 1 | Árbol CART propio en numpy, verificado contra sklearn | `01-cart-tree.md` | — | **Terminada** (2026-12-01): M0–M5 hechos y definición de terminado de §9 cumplida |
 | 2 | `GainWeightedSelector` (temperatura, top-k, top-p) y selectores de comparación (Dietterich top-k, Multinomial RF en dos etapas) | `02-gain-weighted-selector.md` | Fase 1 terminada; `docs/project/01-questions.md` y `02-literature.md` activos; preguntas 1–5 de `docs/open-questions.md` resueltas | **Terminada** (2026-12-03): M1–M4 hechos y revisados, piloto E001, decisiones 0008–0014, CI en verde |
-| 3 | Bosque propio: bootstrap como pesos + `max_features` + selector | `03-forest.md` | Fase 2 terminada; preguntas de investigación congeladas antes de mirar resultados de bosques | **En curso**: spec escrita (2026-12-03), decisión 0017 |
+| 3 | Bosque propio: bootstrap como pesos + `max_features` + selector | `03-forest.md` | Fase 2 terminada; preguntas de investigación congeladas antes de mirar resultados de bosques | **Terminada salvo CI** (2026-12-03): M1–M3 hechos y revisados, controles contra sklearn en verde (`pytest -m control`), decisiones 0017–0018. Falta ver el CI en verde después del push |
 | 4 | Experimentos: sesgo, varianza y `ρ` en función de α, contra RF, ExtraTrees y Dietterich top-k | `docs/project/04-design.md` (lo arma `experiment-design`; reemplaza a la spec 04) | Fase 3 terminada y control "α → ∞ reproduce RF" en verde; `03-data.md` con la separación desarrollo/evaluación congelada; preguntas 6–7 resueltas en el diseño | No empezada |
 
 ## Fase 1 en detalle
