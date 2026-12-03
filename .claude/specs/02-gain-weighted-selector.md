@@ -126,8 +126,8 @@ Dos etapas, como R4 (§"Method" en `02-literature.md`; código oficial `github.c
 
 El árbol registra, para cada nodo, dos arrays `intp` nuevos en `Tree`:
 
-- `n_candidates`: cantidad total de candidatos del nodo (`len(candidates)`);
-- `n_feature_candidates`: cantidad de candidatos del atributo elegido.
+- `n_candidates`: cantidad de candidatos entre los que eligió el selector (`len(candidates)`, después del filtro por `min_impurity_decrease` del §3);
+- `n_feature_candidates`: cuántos de ellos son del atributo elegido.
 
 En las hojas valen `-1`, como `feature` en sklearn. Se llenan para **todos** los selectores (incluido `BestSplitSelector`), así la fase 4 compara la misma medida entre métodos. No entran en las comparaciones campo por campo contra sklearn.
 

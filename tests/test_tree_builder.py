@@ -24,6 +24,8 @@ TREE_FIELDS = [
     "n_node_samples",
     "weighted_n_node_samples",
     "value",
+    "n_candidates",
+    "n_feature_candidates",
 ]
 
 
@@ -461,3 +463,67 @@ def test_random_selector_only_draws_splits_that_pass_min_impurity_decrease(sel):
         )
         assert tree.node_count > 1
         assert np.all(improvements(tree) >= 0.05 - 1e-12)
+
+
+# --- per-node diagnostics (spec 02, §5; decision 0009) -----------------------------------
+
+
+class CountingSelector:
+    """Delegates to ``selector`` and records what the diagnostics should hold per split."""
+
+    def __init__(self, selector):
+        self.selector = selector
+        self.counts = []
+
+    def select(self, candidates, rng):
+        k = self.selector.select(candidates, rng)
+        if k is not None:
+            chosen = candidates.feature[k]
+            self.counts.append((len(candidates), np.count_nonzero(candidates.feature == chosen)))
+        return k
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        BestSplitSelector(),
+        GainWeightedSelector(temperature=0.1),
+        DietterichSelector(),
+        MultinomialSelector(),
+    ],
+    ids=repr,
+)
+@pytest.mark.parametrize(
+    "params", [{}, {"max_features": "sqrt"}, {"min_impurity_decrease": 0.005}], ids=str
+)
+def test_diagnostics_count_the_candidates_the_selector_saw(selector, params):
+    X, y = load_breast_cancer(return_X_y=True)
+    counting = CountingSelector(selector)
+    tree = DecisionTreeClassifier(selector=counting, random_state=0, **params).fit(X, y).tree_
+    internal = tree.children_left != TREE_LEAF
+    # Preorder: select is called in node-id order, and every split it returns is made.
+    expected = np.array(counting.counts).reshape(-1, 2)
+    np.testing.assert_array_equal(tree.n_candidates[internal], expected[:, 0])
+    np.testing.assert_array_equal(tree.n_feature_candidates[internal], expected[:, 1])
+    assert np.all(tree.n_candidates[~internal] == TREE_LEAF)
+    assert np.all(tree.n_feature_candidates[~internal] == TREE_LEAF)
+    assert np.all(tree.n_feature_candidates[internal] >= 1)
+    assert np.all(tree.n_feature_candidates[internal] <= tree.n_candidates[internal])
+    assert tree.n_candidates.dtype == tree.n_feature_candidates.dtype == np.intp
+
+
+def test_diagnostics_by_hand():
+    # Root: feature 0 has three thresholds, feature 1 one; both separate the classes.
+    X = np.array([[0.0, 0.0], [1.0, 0.0], [2.0, 1.0], [3.0, 1.0]])
+    tree = DecisionTreeClassifier(random_state=0).fit(X, [0, 0, 1, 1]).tree_
+    assert tree.n_candidates[0] == 4
+    assert tree.n_feature_candidates[0] == {0: 3, 1: 1}[tree.feature[0]]
+    np.testing.assert_array_equal(tree.n_candidates[1:], [TREE_LEAF, TREE_LEAF])
+
+
+def test_with_one_feature_both_diagnostics_agree():
+    X, y = noisy_data()
+    X = X[:, :1]
+    tree = DecisionTreeClassifier(selector=MultinomialSelector(), random_state=0).fit(X, y).tree_
+    np.testing.assert_array_equal(tree.n_candidates, tree.n_feature_candidates)
+    assert tree.node_count > 1

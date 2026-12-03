@@ -29,6 +29,9 @@ class Tree:
     n_node_samples: np.ndarray  # intp, rows with positive weight
     weighted_n_node_samples: np.ndarray  # float64, total weight
     value: np.ndarray  # float64 (n_nodes, n_classes), weighted class fractions
+    # Diagnostics (spec 02, §5; decision 0009), TREE_LEAF in leaves; not sklearn fields.
+    n_candidates: np.ndarray  # intp, candidate splits the selector chose from
+    n_feature_candidates: np.ndarray  # intp, how many of them were on the chosen feature
     max_depth: int
     node_count: int
     n_features: int
@@ -108,7 +111,7 @@ def build_tree(
     """
     weighted_n_samples = w.sum()  # W_root: zero-weight rows add nothing
     nodes = []  # (n_node_samples, weighted_n_node_samples, impurity, value) per node
-    split_of = {}  # node id -> (feature, threshold)
+    split_of = {}  # node id -> (feature, threshold, n_candidates, n_feature_candidates)
     children = {}  # parent id -> [left id, right id]
     max_depth_seen = 0
 
@@ -179,7 +182,12 @@ def build_tree(
         # onto the right value, sending every row left. float32 against float64, as in
         # sklearn and in Tree.apply.
         threshold = candidates.threshold[k]
-        split_of[node_id] = (feature, threshold)
+        split_of[node_id] = (
+            feature,
+            threshold,
+            len(candidates),
+            int(np.count_nonzero(candidates.feature == feature)),
+        )
         goes_left = X[idx, feature] <= threshold
         if np.count_nonzero(goes_left) != candidates.n_left[k]:
             raise RuntimeError(
@@ -195,10 +203,13 @@ def build_tree(
     children_right = np.full(node_count, TREE_LEAF, dtype=np.intp)
     feature = np.full(node_count, TREE_UNDEFINED, dtype=np.intp)
     threshold = np.full(node_count, float(TREE_UNDEFINED))
+    n_candidates = np.full(node_count, TREE_LEAF, dtype=np.intp)
+    n_feature_candidates = np.full(node_count, TREE_LEAF, dtype=np.intp)
     for node_id, (left, right) in children.items():
         children_left[node_id], children_right[node_id] = left, right
-    for node_id, (f, thr) in split_of.items():
+    for node_id, (f, thr, n_cand, n_feat) in split_of.items():
         feature[node_id], threshold[node_id] = f, thr
+        n_candidates[node_id], n_feature_candidates[node_id] = n_cand, n_feat
 
     return Tree(
         children_left=children_left,
@@ -209,6 +220,8 @@ def build_tree(
         n_node_samples=np.array(n_node_samples, dtype=np.intp),
         weighted_n_node_samples=np.array(weighted_n_node_samples, dtype=np.float64),
         value=np.array(value, dtype=np.float64).reshape(node_count, n_classes),
+        n_candidates=n_candidates,
+        n_feature_candidates=n_feature_candidates,
         max_depth=max_depth_seen,
         n_features=X.shape[1],
         node_count=node_count,
