@@ -23,9 +23,9 @@
 ## Próximo paso
 
 - **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
-- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md`, decisión 0016). Hay que revisar las reglas de decisión, sobre todo δ = 0.5 pp de accuracy, 10 % de varianza y Δρ = 0.02. El dry run del análisis pasa.
+- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md`, decisión 0016). Pendiente de charlar con el usuario: sacar los mínimos efectos (10 % de varianza, Δρ = 0.02, cuenta de victorias) y dejar solo la dirección pre-registrada más estimaciones con IC; δ queda como regla de selección, calibrada con el piloto. El dry run del análisis pasa.
 
-1. Spec 03 (bosque: bootstrap como pesos + `max_features` + selector, `predict_proba` por árbol), con el control "T = 0 reproduce a RF" como primer criterio de corrección.
+1. Fase 3 según `.claude/specs/03-forest.md` (escrita el 2026-12-03, decisión 0017): M1 bosque y tests de unidad, M2 controles contra sklearn ("T = 0 reproduce RF"), M3 benchmark y README.
 2. Corrida piloto en los datasets de desarrollo: ruido entre semillas y cobertura de las grillas. Con eso se ajustan los mínimos efectos y se congela el diseño (tag `design-v1.0`).
 3. Corrida confirmatoria en los 19 apartados (~30 h con 2 núcleos).
 
