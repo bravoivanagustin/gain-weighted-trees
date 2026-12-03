@@ -46,7 +46,7 @@ Lista completa, con grupo, partición y hash: `experiments/datasets.csv`.
 - Relevant to: Q1 (H1.1, H1.2).
 
 ## Splits
-- Split unit: **el dataset** (0015). La afirmación de H1.1 es sobre datasets nuevos, así que se apartan datasets enteros. Dentro de cada dataset, las particiones de filas (folds de B, pool y test de A) son del diseño experimental.
+- Split unit: **el dataset** (0015). El protocolo de medición dentro de cada dataset es uno solo para todos ([0016](../decisions/0016-protocolo-de-medicion-y-rho.md)); los grupos A y B de la tabla quedan como dato descriptivo. La afirmación de H1.1 es sobre datasets nuevos, así que se apartan datasets enteros. Dentro de cada dataset, las particiones de filas (folds de B, pool y test de A) son del diseño experimental.
 - Train / dev / test: 10 datasets de desarrollo y 19 apartados, por sorteo estratificado por grupo con semilla 20261203 (`experiments/datasets.py select`). Los sintéticos usan rangos de semillas disjuntos para desarrollo y evaluación, que fija el diseño.
 - Test frozen: 2026-12-03, entrada `datasets` de `data/manifest.json` (hash de `experiments/datasets.csv`, que a su vez tiene el hash de cada dataset). Verificar con `data_checks.py verify` y, por dataset, con `experiments/datasets.py load`.
 

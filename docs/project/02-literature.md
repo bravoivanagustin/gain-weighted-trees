@@ -30,6 +30,7 @@ updated: 2026-12-03
 | 2026-12-02 | 2 | Trabajo relacionado de R2 (§6): Ali (1995) | 1 | 1 |
 | 2026-12-02 | — | Lectura: 17 referencias; texto completo en 11, resumen o fragmentos en 5, solo metadatos en 1 | 17 | 16 activas |
 | 2026-12-03 | 3 | Selección de datasets (data-audit): 3 consultas puntuales (OpenAlex, arXiv; Semantic Scholar con límite de pedidos) | 15 | 3 |
+| 2026-12-03 | 3 | Diseño experimental: 3 consultas de método (OpenAlex, arXiv) | 18 | 3 |
 
 ## References
 
@@ -303,6 +304,48 @@ updated: 2026-12-03
 - Metrics: sesgo, varianza y error (Monte Carlo).
 - Key results: errores de Bayes 13.2 % (waveform), 2.3 % (twonorm), 10.5 % (threenorm), 1.3 % (ringnorm); CART tiene sesgo bajo y varianza alta en los cuatro (from full text, TR 460).
 - Limitations: las definiciones se leyeron en el preprint, no en la versión publicada; antes de implementarlas en la fase 4, contrastarlas con el código de waveform de UCI.
+- Found via: search
+
+### R21 — Bias plus variance decomposition for zero-one loss functions (Kohavi y Wolpert, 1996)
+- Source ID: URL:https://openalex.org/W1516193414
+- BibKey: kohavi1996bias
+- Verified: 2026-12-03 via OpenAlex (metadatos) y PDF de los autores (texto completo, versión "To appear in ICML 1996").
+- Relevant to: Q1, H1.1
+- Role: method
+- Task: descomposición sesgo-varianza para pérdida 0-1.
+- Data: datasets de UCI.
+- Method: para estimar los términos, se toma un pool D de tamaño 2m y se sacan N conjuntos de entrenamiento de tamaño m, uniformes y sin reposición; los términos se estiman sobre un conjunto de evaluación aparte. Muestran que la pérdida 0-1 esperada es la mitad de la cuadrática sobre los indicadores de clase.
+- Metrics: sesgo², varianza y ruido para 0-1.
+- Key results: usamos su protocolo de pool 2m (from full text).
+- Limitations: los conjuntos de entrenamiento se solapan (comparten la mitad en promedio), así que la varianza medida es condicional al pool.
+- Found via: search
+
+### R22 — Statistical Comparisons of Classifiers over Multiple Data Sets (Demšar, 2006)
+- Source ID: URL:https://openalex.org/W1565746575
+- BibKey: demsar2006statistical
+- Verified: 2026-12-03 via OpenAlex (metadatos) y PDF de JMLR (texto completo).
+- Relevant to: Q1
+- Role: method
+- Task: comparar clasificadores en varios datasets.
+- Data: no aplica (análisis de tests).
+- Method: la unidad es el dataset; recomienda el test de rangos con signo de Wilcoxon para dos clasificadores y Friedman con post-hoc para varios.
+- Metrics: no aplica.
+- Key results: recomienda Wilcoxon salvo que se cumplan los supuestos del t-test (from full text).
+- Limitations: el post-hoc por rangos medios que propone para varios métodos tiene los problemas de R23.
+- Found via: search
+
+### R23 — Should we really use post-hoc tests based on mean-ranks? (Benavoli et al., 2016)
+- Source ID: DOI:10.48550/arxiv.1505.02288
+- BibKey: benavoli2016should
+- Verified: 2026-12-03 via OpenAlex, arXiv y Semantic Scholar (texto completo, v1).
+- Relevant to: Q1
+- Role: method
+- Task: comparaciones múltiples entre clasificadores en varios datasets.
+- Data: no aplica.
+- Method: muestra que con el post-hoc por rangos medios la decisión entre dos métodos depende de qué otros métodos se incluyen.
+- Metrics: no aplica.
+- Key results: recomienda comparar de a pares con Wilcoxon o el test de signos y corregir por multiplicidad (from full text).
+- Limitations: ninguna para nuestro uso.
 - Found via: search
 
 ## Synthesis

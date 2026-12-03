@@ -37,3 +37,6 @@ Datasets elegidos con criterios fijos y solo metadatos, antes de entrenar ningú
 
 ## 2026-12-03 NOTE (data-audit)
 Lista de datasets congelada por decisión del usuario: `experiments/datasets.csv` en `data/manifest.json` (entrada `datasets`, sha256 9c65fdcf26ca). Los 19 apartados no se cargan hasta las corridas confirmatorias.
+
+## 2026-12-03 NOTE (experiment-design)
+Diseño experimental activo (`docs/project/04-design.md`, decisión 0016), sin congelar. Un solo protocolo para todos los datasets: pool 2m, K = 20 conjuntos de entrenamiento sin reposición, bosques de 100 árboles. ρ̄ es la fracción de la varianza de un árbol que se debe al conjunto de entrenamiento, con la que la fórmula de varianza del proyecto vale exactamente. H1.1 y H1.2 son confirmatorias y se evalúan sobre 22 unidades (19 apartados con el par mfeat promediado, más 4 sintéticos), con Wilcoxon y Holm. H3.1 queda fuera del diseño. El dry run (`--self-test` de `analysis/`) encontró y corrigió un sesgo en la selección de configuraciones de H1.1. Literatura: R21–R23.

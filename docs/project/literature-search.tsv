@@ -30,3 +30,6 @@ date	sources	query	year	hits
 2026-12-03	s2,openalex,arxiv	OpenML benchmarking suites		4
 2026-12-03	s2,openalex,arxiv	Why do tree-based models still outperform deep learning on tabular data		4
 2026-12-03	s2,openalex,arxiv	Bias, variance, and arcing classifiers Breiman		5
+2026-12-03	s2,openalex,arxiv	Bias plus variance decomposition for zero-one loss functions		5
+2026-12-03	s2,openalex,arxiv	Statistical comparisons of classifiers over multiple data sets		6
+2026-12-03	s2,openalex,arxiv	Should we really use post-hoc tests based on mean-ranks		7

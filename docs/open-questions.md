@@ -35,7 +35,7 @@ Con α grande, `gain^α` desborda o se va a 0. Hay que calcular en escala logar�
 
 ## Fase 4 — experimentos
 
-### 6. Cómo medir la correlación entre árboles (`ρ`)
+### 6. Cómo medir la correlación entre árboles (`ρ`) — resuelta en [0016](decisions/0016-protocolo-de-medicion-y-rho.md)
 Hay varias definiciones y no son equivalentes:
 
 - la correlación de Breiman (2001), basada en márgenes: `ρ̄` en la cota `PE* ≤ ρ̄(1 − s²)/s²`, junto con la fuerza `s`;
@@ -44,7 +44,7 @@ Hay varias definiciones y no son equivalentes:
 
 **A decidir:** cuál es la métrica principal (propuesta: la de Breiman, porque es la que conecta directamente con la cota de error de RF) y cuáles se reportan como complemento.
 
-### 7. Presupuesto de cómputo
+### 7. Presupuesto de cómputo — resuelta en [0016](decisions/0016-protocolo-de-medicion-y-rho.md)
 Depende del tiempo real de `fit` del árbol propio, que se mide en el M5 de la fase 1 (`benchmarks/bench_fit.py`). Con esos números se estima: (cantidad de α) × (cantidad de métodos) × (datasets) × (repeticiones de CV) × (semillas) × `n_estimators`. Si no entra, las opciones son menos datasets, numba (spec 01 §8) o paralelizar por árbol.
 
 **A decidir después del M5.**

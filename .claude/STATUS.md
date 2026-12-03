@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-12-02. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
+Última actualización: 2026-12-03. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
 
 ## Dónde está cada cosa
 
@@ -22,10 +22,12 @@
 
 ## Próximo paso
 
-1. Data-audit: elegir los datasets con un criterio fijo y apartar los de evaluación, antes de entrenar cualquier bosque.
-2. Spec 03 (bosque: bootstrap como pesos + `max_features` + selector), con el control "T = 0 reproduce a RF" como primer criterio de corrección.
+- **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
+- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md`, decisión 0016). Hay que revisar las reglas de decisión, sobre todo δ = 0.5 pp de accuracy, 10 % de varianza y Δρ = 0.02. El dry run del análisis pasa.
 
-Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
+1. Spec 03 (bosque: bootstrap como pesos + `max_features` + selector, `predict_proba` por árbol), con el control "T = 0 reproduce a RF" como primer criterio de corrección.
+2. Corrida piloto en los datasets de desarrollo: ruido entre semillas y cobertura de las grillas. Con eso se ajustan los mínimos efectos y se congela el diseño (tag `design-v1.0`).
+3. Corrida confirmatoria en los 19 apartados (~30 h con 2 núcleos).
 
 ## Pendientes de ingeniería que no son de la fase actual
 
