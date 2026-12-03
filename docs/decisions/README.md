@@ -20,3 +20,4 @@ Formato: `NNNN-titulo-corto.md`, numeración correlativa. Una decisión no se bo
 | [0012](0012-filtrar-cortes-por-min-impurity-decrease.md) | Con `min_impurity_decrease > 0`, el selector solo ve los cortes que lo cumplen | Aceptada |
 | [0013](0013-fidelidad-de-dietterich-y-multinomial-rf.md) | Dietterich solo sortea entre cortes con ganancia positiva; Multinomial RF sigue al código oficial salvo con todas las ganancias nulas | Aceptada |
 | [0014](0014-costo-del-selector-medido-sobre-el-mismo-arbol.md) | El costo del selector se mide sobre el mismo árbol (`fit / (fit − select) < 1.5`), no comparando árboles distintos | Aceptada |
+| [0015](0015-datasets-y-apartados.md) | Datasets: OpenML-CC18 numéricos (29), un tercio para desarrollo y dos tercios apartados; la unidad de partición es el dataset | Aceptada |
