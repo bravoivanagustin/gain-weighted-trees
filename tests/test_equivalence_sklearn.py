@@ -164,10 +164,16 @@ def improvement(t, node, weighted_n_samples):
     )
 
 
-def check_node_by_node(X, y, w, params):
+def check_node_by_node(X, y, w, params, ours=None):
+    """Layer 2 on ``ours``, or on a tree fitted here when it is None.
+
+    ``ours`` must have been fitted on ``X, y`` with weights ``w`` and ``params`` (the forest
+    tests pass each of its trees, spec 03 §5.2).
+    """
     X = np.asarray(X, dtype=np.float32)
     w = np.ones(len(y)) if w is None else w
-    ours = DecisionTreeClassifier(random_state=0, **params).fit(X, y, sample_weight=w)
+    if ours is None:
+        ours = DecisionTreeClassifier(random_state=0, **params).fit(X, y, sample_weight=w)
     tree, n_samples = ours.tree_, X.shape[0]
     _, y_enc = np.unique(y, return_inverse=True)
     weighted_n_samples = w.sum()

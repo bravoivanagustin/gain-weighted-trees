@@ -35,8 +35,13 @@ module-name = "gwtree"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Everything runs by default (~1 min). For quick iterations: `uv run pytest -m "not slow"`.
-markers = ["slow: full grids of the equivalence tests against scikit-learn"]
+# Everything but the `control` tests runs by default (~1 min); tests/conftest.py skips
+# those unless the -m expression names them: `uv run pytest -m control` (~20 min).
+# For quick iterations: `uv run pytest -m "not slow"`.
+markers = [
+    "slow: full grids of the equivalence tests against scikit-learn",
+    "control: forest against sklearn's RandomForestClassifier in distribution (~20 min)",
+]
 
 [tool.ruff]
 line-length = 100

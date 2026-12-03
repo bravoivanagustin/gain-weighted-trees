@@ -23,3 +23,4 @@ Formato: `NNNN-titulo-corto.md`, numeración correlativa. Una decisión no se bo
 | [0015](0015-datasets-y-apartados.md) | Datasets: OpenML-CC18 numéricos (29), un tercio para desarrollo y dos tercios apartados; la unidad de partición es el dataset | Aceptada; el punto 3 lo reemplaza 0016 |
 | [0016](0016-protocolo-de-medicion-y-rho.md) | Un solo protocolo de medición (pool 2m, K = 20 conjuntos de entrenamiento) y ρ = fracción de la varianza de un árbol debida al conjunto de entrenamiento | Aceptada |
 | [0017](0017-semillas-del-bosque.md) | Un generador hijo por árbol (`spawn`), con el bootstrap primero: mismo bootstrap en todos los métodos con la misma semilla | Aceptada |
+| [0018](0018-margen-de-los-controles-del-bosque.md) | Controles del bosque contra sklearn: margen con Bonferroni sobre todas las comparaciones (1 % para el conjunto) y control árbol por árbol con los mismos pesos | Aceptada |
