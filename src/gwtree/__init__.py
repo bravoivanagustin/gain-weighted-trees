@@ -11,6 +11,7 @@ from gwtree._selector import (
 )
 from gwtree.classifier import DecisionTreeClassifier
 from gwtree.export import export_text
+from gwtree.forest import RandomForestClassifier
 
 __all__ = [
     "BestSplitSelector",
@@ -18,6 +19,7 @@ __all__ = [
     "DietterichSelector",
     "GainWeightedSelector",
     "MultinomialSelector",
+    "RandomForestClassifier",
     "SplitSelector",
     "export_text",
 ]
