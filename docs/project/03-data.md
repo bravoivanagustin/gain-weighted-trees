@@ -1,9 +1,9 @@
 ---
 doc: data
-status: draft
-version: "0.1"
+status: active
+version: "0.2"
 updated: 2026-12-03
-outcome_analysis: locked   # se desbloquea cuando la lista de apartados esté congelada en data/manifest.json
+outcome_analysis: unlocked   # preguntas congeladas (v1.0) y lista congelada en data/manifest.json
 ---
 
 # Data
@@ -48,7 +48,7 @@ Lista completa, con grupo, partición y hash: `experiments/datasets.csv`.
 ## Splits
 - Split unit: **el dataset** (0015). La afirmación de H1.1 es sobre datasets nuevos, así que se apartan datasets enteros. Dentro de cada dataset, las particiones de filas (folds de B, pool y test de A) son del diseño experimental.
 - Train / dev / test: 10 datasets de desarrollo y 19 apartados, por sorteo estratificado por grupo con semilla 20261203 (`experiments/datasets.py select`). Los sintéticos usan rangos de semillas disjuntos para desarrollo y evaluación, que fija el diseño.
-- Test frozen: pendiente; se congela `experiments/datasets.csv` en `data/manifest.json` cuando el usuario lo apruebe.
+- Test frozen: 2026-12-03, entrada `datasets` de `data/manifest.json` (hash de `experiments/datasets.csv`, que a su vez tiene el hash de cada dataset). Verificar con `data_checks.py verify` y, por dataset, con `experiments/datasets.py load`.
 
 No hay filas compartidas entre desarrollo y apartados, porque son datasets distintos. Las cuatro versiones de mfeat (fourier, zernike, karhunen, morphological) describen los **mismos 2000 dígitos** con atributos distintos, y quedaron dos de cada lado (F06).
 

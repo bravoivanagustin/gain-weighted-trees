@@ -34,3 +34,6 @@ Variantes declaradas antes de ver resultados de bosques (`docs/decisions/0008`�
 
 ## 2026-12-03 NOTE (data-audit)
 Datasets elegidos con criterios fijos y solo metadatos, antes de entrenar ningún bosque (`docs/decisions/0015`, `docs/project/03-data.md`): 29 de OpenML-CC18, numéricos y sin faltantes; 8 de ellos más 4 generadores sintéticos forman el grupo A (mecanismo). Sorteo por dataset con semilla 20261203: 10 de desarrollo y 19 apartados. Controles ciegos en `data-reports/profile.md`: 8 hallazgos (duplicados con clases en conflicto en kc1, kc2 y blood-transfusion; mfeat son los mismos dígitos en cuatro datasets). Ningún análisis relaciona atributos con la clase. Literatura: R18–R20.
+
+## 2026-12-03 NOTE (data-audit)
+Lista de datasets congelada por decisión del usuario: `experiments/datasets.csv` en `data/manifest.json` (entrada `datasets`, sha256 9c65fdcf26ca). Los 19 apartados no se cargan hasta las corridas confirmatorias.

@@ -1,0 +1,10 @@
+{
+  "datasets": {
+    "path": "experiments/datasets.csv",
+    "sha256": "9c65fdcf26cad710884199c94c3f96d27b98e267595e85a5f64ab491cbf62dea",
+    "rows": 29,
+    "id_col": "did",
+    "ids_sha256": "0f705c779ab482e91c52fca0157548ff3aa81705b2364c1b34f59245ccebc0dc",
+    "frozen": "2026-12-03"
+  }
+}
