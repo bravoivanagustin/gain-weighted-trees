@@ -27,3 +27,6 @@ date	sources	query	year	hits
 2026-12-02	s2,openalex,arxiv	Diversity-Based Random Forests with Sample Weight Learning		3
 2026-12-02	s2,openalex,arxiv	On the link between error correlation and error reduction in decision tree ensembles		4
 2026-12-02	s2,openalex,arxiv	Error reduction through learning multiple descriptions Ali Pazzani		4
+2026-12-03	s2,openalex,arxiv	OpenML benchmarking suites		4
+2026-12-03	s2,openalex,arxiv	Why do tree-based models still outperform deep learning on tabular data		4
+2026-12-03	s2,openalex,arxiv	Bias, variance, and arcing classifiers Breiman		5

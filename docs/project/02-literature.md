@@ -1,8 +1,8 @@
 ---
 doc: literature
 status: active
-version: "0.2"
-updated: 2026-12-02
+version: "0.3"
+updated: 2026-12-03
 ---
 
 # Literature
@@ -29,6 +29,7 @@ updated: 2026-12-02
 | 2026-12-02 | 2 | Citas: hacia adelante de R4, R8, R12 y R9; hacia atrás de R4 (vacío) | 95 | 3 |
 | 2026-12-02 | 2 | Trabajo relacionado de R2 (§6): Ali (1995) | 1 | 1 |
 | 2026-12-02 | — | Lectura: 17 referencias; texto completo en 11, resumen o fragmentos en 5, solo metadatos en 1 | 17 | 16 activas |
+| 2026-12-03 | 3 | Selección de datasets (data-audit): 3 consultas puntuales (OpenAlex, arXiv; Semantic Scholar con límite de pedidos) | 15 | 3 |
 
 ## References
 
@@ -261,6 +262,48 @@ updated: 2026-12-02
 - Key results: con ruido asimétrico, el RF con pairwise gain supera a los de Gini y ganancia de información (from full text).
 - Limitations: no aleatoriza la elección del corte; solo recuerda que la función de ganancia cambia la forma de p ∝ gain^α.
 - Found via: user
+
+### R18 — OpenML Benchmarking Suites (Bischl et al., 2021)
+- Source ID: DOI:10.48550/arxiv.1708.03731
+- BibKey: bischl2017openml
+- Verified: 2026-12-03 via OpenAlex y arXiv (texto completo, v3 del 22-11-2021).
+- Relevant to: Q1
+- Role: dataset
+- Task: suite de 72 tareas de clasificación tabular (OpenML-CC18, estudio 99).
+- Data: datasets de OpenML verificados y con licencia pública hasta mediados de 2018.
+- Method: criterios fijos de inclusión: 500 a 100 000 filas, menos de 5000 atributos después de one-hot, clase minoritaria de al menos 20 casos; se excluyen datasets artificiales, subconjuntos de otros, con el objetivo transformado, sin fuente, que se clasifican perfecto con un stump o con 100 % de un árbol en 10-fold.
+- Metrics: no aplica (es una suite).
+- Key results: los autores reconocen errores de su selección: sick tiene clases fusionadas, electricity tiene atributos temporales, balance-scale es artificial y mnist_784 requiere agrupar por escritor (from full text).
+- Limitations: los errores reconocidos no se corrigieron en el estudio 99; los aplicamos nosotros como exclusiones (`docs/project/03-data.md`).
+- Found via: search
+
+### R19 — Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn et al., 2022)
+- Source ID: DOI:10.48550/arxiv.2207.08815
+- BibKey: grinsztajn2022why
+- Verified: 2026-12-03 via OpenAlex y arXiv (texto completo, v1 del 18-07-2022; la versión de NeurIPS 2022 tiene el título "…on Typical Tabular Data?").
+- Relevant to: Q1
+- Role: dataset
+- Task: benchmark de datos tabulares medianos (clasificación y regresión).
+- Data: 45 datasets elegidos con criterios fijos.
+- Method: criterios de selección: atributos heterogéneos (no imágenes ni señales), d/n < 1/10, datos documentados, i.i.d. (sin series temporales), al menos 4 atributos y 3000 filas, no demasiado fáciles (regresión logística a menos de 5 % de los mejores modelos), no deterministas (juegos como el ajedrez); entrenamiento truncado a 10 000 filas y sin datos faltantes.
+- Metrics: accuracy normalizada, búsqueda aleatoria de hiperparámetros.
+- Key results: tomamos solo sus criterios de selección (from full text).
+- Limitations: el criterio "no demasiado fácil" se aplica mirando el score de modelos; no lo usamos porque sería elegir datasets mirando resultados.
+- Found via: search
+
+### R20 — Arcing classifier (Breiman, 1998)
+- Source ID: DOI:10.1214/aos/1024691079
+- BibKey: breiman1998arcing
+- Verified: 2026-12-03 via OpenAlex (metadatos de la versión publicada); el texto leído es el reporte técnico 460 de Berkeley, "Bias, variance, and arcing classifiers" (abril de 1996), que es el preprint.
+- Relevant to: Q1
+- Role: dataset
+- Task: clasificación; descomposición sesgo-varianza de CART, bagging y arcing.
+- Data: generadores sintéticos waveform, twonorm, threenorm y ringnorm (20 o 21 atributos), entrenamiento de 300 casos.
+- Method: twonorm: dos normales de covarianza identidad con medias ±(a, …, a), a = 2/√20; threenorm: la clase 1 es una mezcla de dos normales con medias ±(a, …, a) y la clase 2 una normal con media (a, −a, a, −a, …), a = 2/√20; ringnorm: la clase 1 es normal de media 0 y covarianza 4·I, la clase 2 de covarianza I y media (a, …, a), a = 1/√20; waveform: la del libro de CART, con el código del repositorio UCI. Clases equiprobables.
+- Metrics: sesgo, varianza y error (Monte Carlo).
+- Key results: errores de Bayes 13.2 % (waveform), 2.3 % (twonorm), 10.5 % (threenorm), 1.3 % (ringnorm); CART tiene sesgo bajo y varianza alta en los cuatro (from full text, TR 460).
+- Limitations: las definiciones se leyeron en el preprint, no en la versión publicada; antes de implementarlas en la fase 4, contrastarlas con el código de waveform de UCI.
+- Found via: search
 
 ## Synthesis
 
