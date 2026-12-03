@@ -2,9 +2,14 @@
 
 [![CI](https://github.com/bravoivanagustin/gain-weighted-trees/actions/workflows/ci.yml/badge.svg)](https://github.com/bravoivanagustin/gain-weighted-trees/actions/workflows/ci.yml)
 
-This project aims to reduce the variance of random forests by changing how each tree chooses its splits. Instead of always taking the split with the highest impurity gain, each node samples a split with probability weighted by its gain (for example `p ∝ gain^α`): α → ∞ recovers CART, and α = 0 samples uniformly among the splits with positive gain. The goal is to lower the correlation between trees without raising the error of each tree too much, and to measure both effects against Random Forest, Extremely Randomized Trees and Dietterich's random split selection.
+This project aims to reduce the variance of random forests by changing how each tree chooses its splits. Instead of always taking the split with the highest impurity gain, each node samples a split with probability weighted by its gain: a softmax over the gains, normalized by the node's best gain, with a temperature `T` and optional top-k and top-p truncation. `T = 0` recovers CART, and a large `T` samples uniformly among the splits with positive gain. The goal is to lower the correlation between trees without raising the error of each tree too much, and to measure both effects against Random Forest, Extremely Randomized Trees, Dietterich's random split selection and Multinomial Random Forest.
 
-The first step, done, is a CART decision tree written in NumPy and checked node by node against scikit-learn. Its split choice is delegated to a pluggable *selector*, which is where the gain-weighted sampling will go next.
+Done so far:
+
+1. A CART decision tree written in NumPy and checked node by node against scikit-learn. Its split choice is delegated to a pluggable *selector*.
+2. The selectors: `GainWeightedSelector` and the two published methods it is compared with, `DietterichSelector` and `MultinomialSelector`.
+
+Next is a forest (bootstrap, `max_features` and a selector), and then the experiments.
 
 ## Installation
 
@@ -35,6 +40,30 @@ print(export_text(clf))
 
 It supports `max_depth`, `min_samples_split`, `min_samples_leaf`, `min_impurity_decrease`, `max_features`, `random_state` (an int or a `numpy.random.Generator`) and integer `sample_weight`. The `selector` parameter takes any object with a `select(candidates, rng)` method. The default, `BestSplitSelector`, is CART: it receives every candidate split of a node with its gain and picks a split of maximum gain.
 
+### Selectors
+
+| Selector | Chooses a split | Exactly CART when |
+|---|---|---|
+| `BestSplitSelector()` | of maximum gain (default) | always |
+| `GainWeightedSelector(temperature, top_k=None, top_p=None, scale="max")` | with probability `softmax(score / temperature)`, where `score = gain / max gain` (`scale="max"`) or `node weight fraction × gain` (`scale="weight"`), then truncated to the `top_k` best and to the smallest set reaching `top_p` | `temperature=0` |
+| `DietterichSelector(k=20)` | uniformly among the `k` splits of highest gain ([Dietterich, 2000](https://doi.org/10.1023/A:1007607513941)) | `k=1` |
+| `MultinomialSelector(b1=10, b2=10)` | in two stages, first the feature and then the threshold, each with a softmax over min-max normalized gains ([Bai et al., 2022](https://doi.org/10.1016/j.patcog.2021.108331)) | never (large `b` splits ties at random) |
+
+Every split is a candidate on its own (a feature with many thresholds offers many candidates), splits with zero gain are not sampled while some split has positive gain (except in `MultinomialSelector`, as in the original), and a node where every gain is zero is split as CART does. Each random selector also has `probabilities(candidates)`, the exact distribution it samples from.
+
+```python
+from gwtree import DecisionTreeClassifier, GainWeightedSelector
+
+selector = GainWeightedSelector(temperature=0.03, top_p=0.9)
+clf = DecisionTreeClassifier(selector=selector, max_features="sqrt", random_state=0)
+clf.fit(X_train, y_train)
+clf.tree_.n_candidates  # per node: candidate splits found (-1 in leaves)
+```
+
+The fitted tree also records, for every internal node, how many candidate splits there were (`tree_.n_candidates`) and how many of them belonged to the chosen feature (`tree_.n_feature_candidates`).
+
+Where the reimplementations of Dietterich's and Bai et al.'s methods differ from the originals, and why, is in [`docs/decisions/0013`](docs/decisions/0013-fidelidad-de-dietterich-y-multinomial-rf.md) (in Spanish).
+
 ## Equivalence with scikit-learn
 
 `tests/test_equivalence_sklearn.py` checks the tree against `sklearn.tree.DecisionTreeClassifier` 1.8 (Gini) in three layers, over a grid of 72 combinations of `max_depth`, `min_samples_split`, `min_samples_leaf` and `min_impurity_decrease`, with and without bootstrap weights:
@@ -58,6 +87,17 @@ With several features, trees can differ from scikit-learn's only where splits ar
 | `predict` 100,000 rows | 0.03–0.06 s | 0.009–0.016 s | < 0.5 s |
 
 The tree is pure NumPy and roughly 3–14× slower than scikit-learn's Cython. The splitter returns every candidate split of a node, not only the best one, because the gain-weighted selectors need all of them.
+
+The benchmark also fits `make_classification(10_000, 20)` with each selector. Random selectors grow larger trees, so their cost is compared per internal node (target for `GainWeightedSelector`: < 1.5× `BestSplitSelector`). On 2026-12-03, one run:
+
+| Selector | `fit` | Internal nodes | Time per node vs `BestSplitSelector` |
+|---|---|---|---|
+| `BestSplitSelector()` | 1.6 s | 620 | 1.00× |
+| `GainWeightedSelector(temperature=1.0, top_p=0.9)` | 8.6 s | 4490 | 0.73× |
+| `DietterichSelector()` | 2.4 s | 1023 | 0.91× |
+| `MultinomialSelector()` | 2.0 s | 883 | 0.87× |
+
+Sampling takes 5–8 % of the fit time; the rest is the splitter.
 
 ## Development
 

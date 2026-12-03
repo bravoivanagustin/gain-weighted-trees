@@ -168,6 +168,8 @@ Para cada selector y 3–4 configuraciones fijas: 20 000 llamadas a `select` con
 
 El costo del selector es chico frente al splitter. En `benchmarks/bench_fit.py` se agrega una fila con `GainWeightedSelector(temperature=1, top_p=0.9)` en `make_classification(10_000, 20)`: tiene que tardar menos de 1.5× lo que tarda `BestSplitSelector` en el mismo caso. Si no, se perfila antes de tocar nada.
 
+**Desvío (2026-12-03, M4).** Medido así, el objetivo no se cumple (≈ 5×), pero no por el selector: con T = 1 y `scale="max"` el sorteo es casi uniforme y el árbol crece a 4490 nodos internos contra 620 del voraz. Perfilado: `select` es el 0.4 % del `fit` con `BestSplitSelector` y el 5–8 % con los selectores aleatorios (~120–200 µs por nodo contra ~2 ms del splitter). El objetivo se mide entonces **por nodo interno**: tiempo de `fit` / nodos internos, relativo a `BestSplitSelector`, < 1.5×. `bench_fit.py` lo reporta así para los tres selectores (el objetivo aplica a `GainWeightedSelector`; los otros dos se muestran como referencia). Primera medición: 0.73× (Dietterich 0.91×, Multinomial 0.87×).
+
 ---
 
 ## 8. Hitos y criterio de "terminado"

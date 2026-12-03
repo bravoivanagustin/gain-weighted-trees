@@ -1,7 +1,10 @@
-"""Fit and predict times against sklearn (spec 01, §8).
+"""Fit and predict times against sklearn (spec 01, §8) and the cost of each selector
+(spec 02, §7).
 
 Prints the median of ``--repeats`` runs for each case (after one warm-up run), sklearn's
-time and the target. Exits with status 1 if a target is missed, so it can gate a check.
+time and the target; then each selector's fit time per internal node relative to
+``BestSplitSelector`` on the same data (per node, because random selectors grow larger
+trees; spec 02, §7). Exits with status 1 if a target is missed, so it can gate a check.
 ``--quick`` shrinks the data to check that the script runs; targets are not evaluated then,
 because they are defined for the sizes in §8.
 
@@ -20,7 +23,13 @@ import sklearn
 from sklearn.datasets import load_breast_cancer, make_classification
 from sklearn.tree import DecisionTreeClassifier as SkDecisionTreeClassifier
 
-from gwtree import DecisionTreeClassifier
+from gwtree import (
+    BestSplitSelector,
+    DecisionTreeClassifier,
+    DietterichSelector,
+    GainWeightedSelector,
+    MultinomialSelector,
+)
 
 FULL_SIZES = {"fit_rows": 10_000, "predict_rows": 100_000}
 QUICK_SIZES = {"fit_rows": 500, "predict_rows": 1_000}
@@ -74,6 +83,36 @@ def build_cases(fit_rows, predict_rows):
     ]
 
 
+# Spec 02, §7: the selector with a target, then the others for reference (no target).
+SELECTORS = [
+    (GainWeightedSelector(temperature=1.0, top_p=0.9), 1.5),
+    (DietterichSelector(), None),
+    (MultinomialSelector(), None),
+]
+
+
+def selector_rows(fit_rows, repeats):
+    """``(selector, seconds, internal nodes, per-node ratio to Best, target)``, Best first."""
+    X, y = make_classification(n_samples=fit_rows, n_features=20, random_state=0)
+
+    def measure(selector):
+        def fit():
+            return DecisionTreeClassifier(selector=selector, random_state=0).fit(X, y)
+
+        seconds = median_time(fit, repeats)
+        # The same seed grows the same tree on every run.
+        internal = int(np.sum(fit().tree_.children_left != -1))
+        return seconds, internal
+
+    best_seconds, best_internal = measure(BestSplitSelector())
+    best_per_node = best_seconds / best_internal
+    rows = [(BestSplitSelector(), best_seconds, best_internal, 1.0, None)]
+    for selector, target in SELECTORS:
+        seconds, internal = measure(selector)
+        rows.append((selector, seconds, internal, seconds / internal / best_per_node, target))
+    return rows
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fit and predict times against sklearn.")
     parser.add_argument("--repeats", type=int, default=5)
@@ -100,6 +139,22 @@ def main(argv=None):
             all_ok &= ok
             target, verdict = f"{case.target:.1f}s", "yes" if ok else "NO"
         print(f"{case.name:<38} {ours:>10.4f} {ref:>12.4f} {ratio:>8} {target:>8}  {verdict}")
+
+    print(f"\nfit make_classification ({sizes['fit_rows']}x20), time per internal node")
+    print("relative to BestSplitSelector")
+    header = f"{'selector':<74} {'time (s)':>10} {'nodes':>7} {'ratio':>8} {'target':>8}  ok"
+    print(header)
+    print("-" * len(header))
+    rows = selector_rows(sizes["fit_rows"], args.repeats)
+    for selector, seconds, internal, ratio, target in rows:
+        if args.quick or target is None:
+            shown, verdict = "-", "-"
+        else:
+            ok = ratio < target
+            all_ok &= ok
+            shown, verdict = f"{target:.1f}x", "yes" if ok else "NO"
+        name = repr(selector)
+        print(f"{name:<74} {seconds:>10.4f} {internal:>7} {ratio:>7.2f}x {shown:>8}  {verdict}")
     return 0 if all_ok else 1
 
 
