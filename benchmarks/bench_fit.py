@@ -2,9 +2,8 @@
 (spec 02, §7).
 
 Prints the median of ``--repeats`` runs for each case (after one warm-up run), sklearn's
-time and the target; then each selector's fit time per internal node relative to
-``BestSplitSelector`` on the same data (per node, because random selectors grow larger
-trees; spec 02, §7). Exits with status 1 if a target is missed, so it can gate a check.
+time and the target; then how much of each selector's fit is spent in ``select``
+(spec 02, §7; decision 0014). Exits with status 1 if a target is missed, so it can gate a check.
 ``--quick`` shrinks the data to check that the script runs; targets are not evaluated then,
 because they are defined for the sizes in §8.
 
@@ -83,33 +82,52 @@ def build_cases(fit_rows, predict_rows):
     ]
 
 
-# Spec 02, §7: the selector with a target, then the others for reference (no target).
+# Spec 02, §7 and decision 0014: the selector with a target, then the others (no target).
 SELECTORS = [
     (GainWeightedSelector(temperature=1.0, top_p=0.9), 1.5),
     (DietterichSelector(), None),
     (MultinomialSelector(), None),
 ]
+SELECTOR_SEEDS = (0, 1, 2)
 
 
-def selector_rows(fit_rows, repeats):
-    """``(selector, seconds, internal nodes, per-node ratio to Best, target)``, Best first."""
+class TimedSelector:
+    """Delegates to ``selector`` and adds up the seconds spent in ``select``."""
+
+    def __init__(self, selector):
+        self.selector = selector
+        self.seconds = 0.0
+
+    def validate(self):
+        if callable(getattr(self.selector, "validate", None)):
+            self.selector.validate()
+
+    def select(self, candidates, rng):
+        start = time.perf_counter()
+        k = self.selector.select(candidates, rng)
+        self.seconds += time.perf_counter() - start
+        return k
+
+
+def selector_rows(fit_rows):
+    """``(selector, fit seconds, select share, overhead, target)`` per selector, Best first.
+
+    The overhead is ``fit / (fit - select)``: how much slower the fit is than it would be,
+    on the same tree, with a selector that cost nothing. The worst of ``SELECTOR_SEEDS``.
+    """
     X, y = make_classification(n_samples=fit_rows, n_features=20, random_state=0)
-
-    def measure(selector):
-        def fit():
-            return DecisionTreeClassifier(selector=selector, random_state=0).fit(X, y)
-
-        seconds = median_time(fit, repeats)
-        # The same seed grows the same tree on every run.
-        internal = int(np.sum(fit().tree_.children_left != -1))
-        return seconds, internal
-
-    best_seconds, best_internal = measure(BestSplitSelector())
-    best_per_node = best_seconds / best_internal
-    rows = [(BestSplitSelector(), best_seconds, best_internal, 1.0, None)]
-    for selector, target in SELECTORS:
-        seconds, internal = measure(selector)
-        rows.append((selector, seconds, internal, seconds / internal / best_per_node, target))
+    DecisionTreeClassifier(random_state=0).fit(X, y)  # warm-up
+    rows = []
+    for selector, target in [(BestSplitSelector(), None), *SELECTORS]:
+        fits, shares = [], []
+        for seed in SELECTOR_SEEDS:
+            timed = TimedSelector(selector)
+            start = time.perf_counter()
+            DecisionTreeClassifier(selector=timed, random_state=seed).fit(X, y)
+            fits.append(time.perf_counter() - start)
+            shares.append(timed.seconds / fits[-1])
+        share = max(shares)
+        rows.append((selector, float(np.median(fits)), share, 1 / (1 - share), target))
     return rows
 
 
@@ -140,21 +158,20 @@ def main(argv=None):
             target, verdict = f"{case.target:.1f}s", "yes" if ok else "NO"
         print(f"{case.name:<38} {ours:>10.4f} {ref:>12.4f} {ratio:>8} {target:>8}  {verdict}")
 
-    print(f"\nfit make_classification ({sizes['fit_rows']}x20), time per internal node")
-    print("relative to BestSplitSelector")
-    header = f"{'selector':<74} {'time (s)':>10} {'nodes':>7} {'ratio':>8} {'target':>8}  ok"
+    print(f"\nfit make_classification ({sizes['fit_rows']}x20): cost of select, worst of seeds")
+    print(f"{SELECTOR_SEEDS}; overhead = fit / (fit - time in select)")
+    header = f"{'selector':<74} {'fit (s)':>8} {'select':>7} {'overhead':>9} {'target':>7}  ok"
     print(header)
     print("-" * len(header))
-    rows = selector_rows(sizes["fit_rows"], args.repeats)
-    for selector, seconds, internal, ratio, target in rows:
+    for selector, fit, share, overhead, target in selector_rows(sizes["fit_rows"]):
         if args.quick or target is None:
             shown, verdict = "-", "-"
         else:
-            ok = ratio < target
+            ok = overhead < target
             all_ok &= ok
             shown, verdict = f"{target:.1f}x", "yes" if ok else "NO"
         name = repr(selector)
-        print(f"{name:<74} {seconds:>10.4f} {internal:>7} {ratio:>7.2f}x {shown:>8}  {verdict}")
+        print(f"{name:<74} {fit:>8.2f} {share:>7.1%} {overhead:>8.2f}x {shown:>7}  {verdict}")
     return 0 if all_ok else 1
 
 

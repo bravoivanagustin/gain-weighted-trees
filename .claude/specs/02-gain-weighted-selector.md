@@ -166,9 +166,7 @@ Para cada selector y 3–4 configuraciones fijas: 20 000 llamadas a `select` con
 
 ## 7. Performance
 
-El costo del selector es chico frente al splitter. En `benchmarks/bench_fit.py` se agrega una fila con `GainWeightedSelector(temperature=1, top_p=0.9)` en `make_classification(10_000, 20)`: tiene que tardar menos de 1.5× lo que tarda `BestSplitSelector` en el mismo caso. Si no, se perfila antes de tocar nada.
-
-**Desvío (2026-12-03, M4).** Medido así, el objetivo no se cumple (≈ 5×), pero no por el selector: con T = 1 y `scale="max"` el sorteo es casi uniforme y el árbol crece a 4490 nodos internos contra 620 del voraz. Perfilado: `select` es el 0.4 % del `fit` con `BestSplitSelector` y el 5–8 % con los selectores aleatorios (~120–200 µs por nodo contra ~2 ms del splitter). El objetivo se mide entonces **por nodo interno**: tiempo de `fit` / nodos internos, relativo a `BestSplitSelector`, < 1.5×. `bench_fit.py` lo reporta así para los tres selectores (el objetivo aplica a `GainWeightedSelector`; los otros dos se muestran como referencia). Primera medición: 0.73× (Dietterich 0.91×, Multinomial 0.87×).
+El costo del selector es chico frente al splitter. `benchmarks/bench_fit.py` ajusta `make_classification(10_000, 20)` con `GainWeightedSelector(temperature=1, top_p=0.9)`, mide el tiempo dentro de `select` y exige, sobre el mismo árbol, `fit / (fit − tiempo en select) < 1.5`, en la peor de las semillas 0, 1 y 2 ([0014](../../docs/decisions/0014-costo-del-selector-medido-sobre-el-mismo-arbol.md); reemplaza al objetivo original, "`fit` < 1.5× el de `BestSplitSelector`", que comparaba árboles de distinto tamaño). Dietterich y Multinomial se reportan sin objetivo. Si no se cumple, se perfila antes de tocar nada.
 
 ---
 
@@ -191,5 +189,5 @@ El costo del selector es chico frente al splitter. En `benchmarks/bench_fit.py` 
 
 - Por hitos y en orden; no avanzar con tests rojos.
 - No tocar el builder más allá de §3 y §5, ni el splitter más allá de §3.
-- Si algo de esta spec contradice una decisión (0008–0013), gana la decisión y se corrige la spec; si hay que cambiar una decisión, se escribe una nueva que la reemplace.
+- Si algo de esta spec contradice una decisión (0008–0014), gana la decisión y se corrige la spec; si hay que cambiar una decisión, se escribe una nueva que la reemplace.
 - Ninguno de estos selectores se evalúa mirando accuracy en datos reales durante esta fase: los tests son de corrección. Mirar resultados de bosques recién en la fase 4.

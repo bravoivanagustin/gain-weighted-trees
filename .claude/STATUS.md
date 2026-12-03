@@ -22,9 +22,12 @@
 
 M3 hecho (diagnóstico por nodo `n_candidates` y `n_feature_candidates`, contados antes del filtro de `0012`), revisado con `/code-review`.
 
+M4 hecho (benchmark con el costo del selector medido sobre el mismo árbol → `0014`; README con los selectores), revisado con `/code-review`.
+
 ## Próximo paso
 
-1. M4: benchmark (spec 02 §7), README y ejemplo de uso. Con eso cierra la fase 2.
+1. Cerrar la fase 2 cuando el CI esté en verde: roadmap y `CLAUDE.md`.
+2. Antes de la fase 3: data-audit (datasets con criterio fijo) y conseguir R7; después la spec 03 (bosque).
 
 Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
 

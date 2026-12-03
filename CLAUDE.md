@@ -4,12 +4,13 @@
 
 Investigación sobre **cómo reducir la varianza de Random Forest** cambiando la manera en que cada árbol elige sus cortes.
 
-- **Hipótesis.** CART elige siempre el corte de mayor ganancia. RF agrega azar con `max_features`, pero eso sortea por *ranking* y no tiene en cuenta *cuánto* mejor es un corte que otro. Proponemos **sortear el corte con probabilidad ponderada por su ganancia**, por ejemplo `p ∝ gain^α`. Con α → ∞ se recupera CART; con α = 0 el sorteo es uniforme entre los cortes con ganancia positiva.
+- **Hipótesis.** CART elige siempre el corte de mayor ganancia. RF agrega azar con `max_features`, pero eso sortea por *ranking* y no tiene en cuenta *cuánto* mejor es un corte que otro. Proponemos **sortear el corte con probabilidad ponderada por su ganancia**. La familia elegida ([0008](docs/decisions/0008-softmax-normalizado-por-el-maximo.md)) es un softmax sobre la ganancia normalizada por la mejor del nodo, con temperatura `T`, top-k y top-p: con T = 0 se recupera CART; con T → ∞ el sorteo es uniforme entre los cortes con ganancia positiva. (La idea original se escribía `p ∝ gain^α`; donde quede "α → ∞", leer "T → 0".)
 - **Mecanismo esperado.** La varianza de un ensamble es aproximadamente `ρσ² + (1−ρ)σ²/B`. Sortear bien los cortes debería bajar la correlación entre árboles (`ρ`) sin subir demasiado el error de cada árbol. **Hay que medir las dos cosas**, no solo la accuracy final.
 - **Trabajo relacionado contra el que hay que compararse:**
   - Random Forest (Breiman, 2001)
   - Extremely Randomized Trees (Geurts et al., 2006; `ExtraTreesClassifier` en sklearn)
   - "Random split selection" de Dietterich (2000): elegir uniformemente entre los 20 mejores cortes.
+  - Multinomial Random Forest (Bai et al., 2022): softmax en dos etapas, primero el atributo y después el umbral.
 
 ## Fases
 

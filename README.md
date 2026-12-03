@@ -88,16 +88,14 @@ With several features, trees can differ from scikit-learn's only where splits ar
 
 The tree is pure NumPy and roughly 3–14× slower than scikit-learn's Cython. The splitter returns every candidate split of a node, not only the best one, because the gain-weighted selectors need all of them.
 
-The benchmark also fits `make_classification(10_000, 20)` with each selector. Random selectors grow larger trees, so their cost is compared per internal node (target for `GainWeightedSelector`: < 1.5× `BestSplitSelector`). On 2026-12-03, one run:
+The benchmark also fits `make_classification(10_000, 20)` with each selector and times the calls to `select`. Random selectors grow larger trees (with `temperature=1` the sampling is nearly uniform), so their whole fit takes longer; what the selector itself costs is the overhead on the same tree, `fit / (fit − time in select)`, with a target of < 1.5× for `GainWeightedSelector`. On 2026-12-03, worst of seeds 0, 1 and 2:
 
-| Selector | `fit` | Internal nodes | Time per node vs `BestSplitSelector` |
+| Selector | `fit` (median) | Time in `select` | Overhead |
 |---|---|---|---|
-| `BestSplitSelector()` | 1.6 s | 620 | 1.00× |
-| `GainWeightedSelector(temperature=1.0, top_p=0.9)` | 8.6 s | 4490 | 0.73× |
-| `DietterichSelector()` | 2.4 s | 1023 | 0.91× |
-| `MultinomialSelector()` | 2.0 s | 883 | 0.87× |
-
-Sampling takes 5–8 % of the fit time; the rest is the splitter.
+| `BestSplitSelector()` | 1.6 s | 0.4 % | 1.00× |
+| `GainWeightedSelector(temperature=1.0, top_p=0.9)` | 8.7 s | 8.8 % | 1.10× |
+| `DietterichSelector()` | 2.4 s | 8.3 % | 1.09× |
+| `MultinomialSelector()` | 2.0 s | 5.1 % | 1.05× |
 
 ## Development
 
