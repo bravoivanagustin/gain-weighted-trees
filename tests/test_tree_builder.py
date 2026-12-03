@@ -469,11 +469,15 @@ def test_random_selector_only_draws_splits_that_pass_min_impurity_decrease(sel):
 
 
 class CountingSelector:
-    """Delegates to ``selector`` and records what the diagnostics should hold per split."""
+    """Delegates to ``selector`` and records, per split, the candidates it was offered."""
 
     def __init__(self, selector):
         self.selector = selector
         self.counts = []
+
+    def validate(self):
+        if callable(getattr(self.selector, "validate", None)):
+            self.selector.validate()
 
     def select(self, candidates, rng):
         k = self.selector.select(candidates, rng)
@@ -483,33 +487,54 @@ class CountingSelector:
         return k
 
 
-@pytest.mark.parametrize(
-    "selector",
-    [
-        BestSplitSelector(),
-        GainWeightedSelector(temperature=0.1),
-        DietterichSelector(),
-        MultinomialSelector(),
-    ],
-    ids=repr,
-)
-@pytest.mark.parametrize(
-    "params", [{}, {"max_features": "sqrt"}, {"min_impurity_decrease": 0.005}], ids=str
-)
-def test_diagnostics_count_the_candidates_the_selector_saw(selector, params):
+DIAGNOSED = [
+    BestSplitSelector(),
+    GainWeightedSelector(temperature=0.1),
+    DietterichSelector(),
+    MultinomialSelector(),
+]
+
+
+def assert_diagnostics_well_formed(tree):
+    internal = tree.children_left != TREE_LEAF
+    assert np.all(tree.n_candidates[~internal] == TREE_LEAF)
+    assert np.all(tree.n_feature_candidates[~internal] == TREE_LEAF)
+    assert np.all(tree.n_feature_candidates[internal] >= 1)
+    assert np.all(tree.n_feature_candidates[internal] <= tree.n_candidates[internal])
+    assert tree.n_candidates.dtype == tree.n_feature_candidates.dtype == np.intp
+
+
+@pytest.mark.parametrize("selector", DIAGNOSED, ids=repr)
+@pytest.mark.parametrize("params", [{}, {"max_features": "sqrt"}], ids=str)
+def test_diagnostics_count_the_candidates_of_each_split(selector, params):
+    # Without min_impurity_decrease the selector sees every candidate the splitter found.
     X, y = load_breast_cancer(return_X_y=True)
     counting = CountingSelector(selector)
     tree = DecisionTreeClassifier(selector=counting, random_state=0, **params).fit(X, y).tree_
     internal = tree.children_left != TREE_LEAF
     # Preorder: select is called in node-id order, and every split it returns is made.
     expected = np.array(counting.counts).reshape(-1, 2)
+    assert len(expected) == np.count_nonzero(internal)
     np.testing.assert_array_equal(tree.n_candidates[internal], expected[:, 0])
     np.testing.assert_array_equal(tree.n_feature_candidates[internal], expected[:, 1])
-    assert np.all(tree.n_candidates[~internal] == TREE_LEAF)
-    assert np.all(tree.n_feature_candidates[~internal] == TREE_LEAF)
-    assert np.all(tree.n_feature_candidates[internal] >= 1)
-    assert np.all(tree.n_feature_candidates[internal] <= tree.n_candidates[internal])
-    assert tree.n_candidates.dtype == tree.n_feature_candidates.dtype == np.intp
+    assert_diagnostics_well_formed(tree)
+
+
+@pytest.mark.parametrize("selector", DIAGNOSED, ids=repr)
+def test_diagnostics_count_before_the_min_impurity_decrease_filter(selector):
+    # Decision 0009 measures the thresholds a feature had in the node, not the ones that
+    # survived the filter of decision 0012, so the counts do not depend on that threshold.
+    X, y = load_breast_cancer(return_X_y=True)
+    counting = CountingSelector(selector)
+    clf = DecisionTreeClassifier(selector=counting, min_impurity_decrease=0.005, random_state=0)
+    tree = clf.fit(X, y).tree_
+    internal = tree.children_left != TREE_LEAF
+    offered = np.array(counting.counts).reshape(-1, 2)
+    assert len(offered) == np.count_nonzero(internal)
+    assert np.all(tree.n_candidates[internal] >= offered[:, 0])
+    assert np.all(tree.n_feature_candidates[internal] >= offered[:, 1])
+    assert np.any(tree.n_candidates[internal] > offered[:, 0])  # the filter did remove some
+    assert_diagnostics_well_formed(tree)
 
 
 def test_diagnostics_by_hand():

@@ -30,7 +30,7 @@ class Tree:
     weighted_n_node_samples: np.ndarray  # float64, total weight
     value: np.ndarray  # float64 (n_nodes, n_classes), weighted class fractions
     # Diagnostics (spec 02, §5; decision 0009), TREE_LEAF in leaves; not sklearn fields.
-    n_candidates: np.ndarray  # intp, candidate splits the selector chose from
+    n_candidates: np.ndarray  # intp, candidate splits the splitter found in the node
     n_feature_candidates: np.ndarray  # intp, how many of them were on the chosen feature
     max_depth: int
     node_count: int
@@ -151,6 +151,8 @@ def build_tree(
             rng=rng,
             weight_fraction=weighted_n / weighted_n_samples,
         )
+        # The diagnostics count the splitter's candidates, before the filter (decision 0009).
+        found = candidates
         # With min_impurity_decrease > 0, only splits that pass it are offered to the
         # selector, so a random selector cannot draw a failing split and stop a node that a
         # passing split would have split (decision 0012). With BestSplitSelector this is the
@@ -185,8 +187,8 @@ def build_tree(
         split_of[node_id] = (
             feature,
             threshold,
-            len(candidates),
-            int(np.count_nonzero(candidates.feature == feature)),
+            len(found),
+            int(np.count_nonzero(found.feature == feature)),
         )
         goes_left = X[idx, feature] <= threshold
         if np.count_nonzero(goes_left) != candidates.n_left[k]:

@@ -20,10 +20,11 @@
 - **Investigación:** preguntas congeladas en v1.0 (Q1 principal, Q3 secundaria; Q2 descartada), literatura activa.
 - **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`. Piloto de calibración de T hecho (E001 en `docs/project/log.md`; la grilla de T se fija en experiment-design). M2 hecho (`DietterichSelector`, `MultinomialSelector`, fidelidad a los originales → `0013`), revisado con `/code-review`.
 
+M3 hecho (diagnóstico por nodo `n_candidates` y `n_feature_candidates`, contados antes del filtro de `0012`), revisado con `/code-review`.
+
 ## Próximo paso
 
-1. M3: diagnóstico por nodo (`n_candidates`, `n_feature_candidates`, spec 02 §5) y lo que falte de integración (§6.3).
-2. M4: benchmark, README y ejemplo de uso. Con eso cierra la fase 2.
+1. M4: benchmark (spec 02 §7), README y ejemplo de uso. Con eso cierra la fase 2.
 
 Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
 
