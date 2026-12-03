@@ -18,16 +18,12 @@
 
 - **Fase 1 terminada** (2026-12-01): árbol CART verificado contra sklearn en tres capas.
 - **Investigación:** preguntas congeladas en v1.0 (Q1 principal, Q3 secundaria; Q2 descartada), literatura activa.
-- **Fase 2 en curso:** M1 hecho (`GainWeightedSelector`, `weight_fraction`, filtro por `min_impurity_decrease` → `0012`), revisado con `/code-review`. Piloto de calibración de T hecho (E001 en `docs/project/log.md`; la grilla de T se fija en experiment-design). M2 hecho (`DietterichSelector`, `MultinomialSelector`, fidelidad a los originales → `0013`), revisado con `/code-review`.
-
-M3 hecho (diagnóstico por nodo `n_candidates` y `n_feature_candidates`, contados antes del filtro de `0012`), revisado con `/code-review`.
-
-M4 hecho (benchmark con el costo del selector medido sobre el mismo árbol → `0014`; README con los selectores), revisado con `/code-review`.
+- **Fase 2 terminada** (2026-12-03): `GainWeightedSelector`, `DietterichSelector`, `MultinomialSelector` y diagnóstico por nodo, cada hito revisado con `/code-review`; piloto de calibración de T (E001); decisiones 0008–0014.
 
 ## Próximo paso
 
-1. Cerrar la fase 2 cuando el CI esté en verde: roadmap y `CLAUDE.md`.
-2. Antes de la fase 3: data-audit (datasets con criterio fijo) y conseguir R7; después la spec 03 (bosque).
+1. Data-audit: elegir los datasets con un criterio fijo y apartar los de evaluación, antes de entrenar cualquier bosque.
+2. Spec 03 (bosque: bootstrap como pesos + `max_features` + selector), con el control "T = 0 reproduce a RF" como primer criterio de corrección.
 
 Los pendientes de investigación (conseguir R7, data-audit antes de la fase 3) están en los follow-ups de la crónica: `python3 ~/.claude/plugins/cache/workbench/research/1.0.0/skills/project-chronicle/scripts/chronicle.py followups`.
 

@@ -15,8 +15,8 @@ Investigación sobre **cómo reducir la varianza de Random Forest** cambiando la
 ## Fases
 
 1. **[TERMINADA] Árbol CART propio en numpy**, verificado nodo por nodo contra `sklearn.tree.DecisionTreeClassifier`. La especificación completa está en `.claude/specs/01-cart-tree.md`: leerla antes de tocar código.
-2. **[SIGUIENTE]** `GainWeightedSelector`: selección ponderada por ganancia (temperatura, top-k, top-p), más los selectores de comparación Dietterich top-k y Multinomial RF (dos etapas: primero el atributo, después el umbral).
-3. Bosque propio: bootstrap + `max_features` + selector.
+2. **[TERMINADA]** `GainWeightedSelector`: selección ponderada por ganancia (temperatura, top-k, top-p), más los selectores de comparación Dietterich top-k y Multinomial RF (dos etapas: primero el atributo, después el umbral).
+3. **[SIGUIENTE]** Bosque propio: bootstrap + `max_features` + selector.
 4. Experimentos: sesgo, varianza y `ρ` en función de α, contra RF, ExtraTrees y Dietterich top-k. El plan es `docs/project/04-design.md` (no hay spec `04-…`).
 
 No adelantar fases. Una fase empieza cuando la anterior tiene todos sus tests en verde.
