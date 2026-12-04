@@ -21,9 +21,7 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 ALPHA = 0.05
-DELTA_ACC = 0.005  # 0.5 percentage points, as a fraction
-MIN_VAR_REDUCTION = -0.10  # r = V_M(G*)/V_M(R*) - 1
-MIN_RHO_EFFECT = -0.02
+DELTA_ACC = 0.005  # "same accuracy": 0.5 percentage points, as a fraction (decision 0019)
 MIN_OVERLAP_UNITS = 16
 MIN_OVERLAP_FRACTION = 0.10
 GRID = 200
@@ -148,21 +146,17 @@ def test_h11(ev, rf_star, fam_star):
         "p": one_sided_wilcoxon(ratio),
         "r": hl_ci(ratio),
         "a": hl_ci(acc),
-        "joint_wins": int(np.sum((ratio < 0) & (acc > -DELTA_ACC))),
+        "joint_wins": int(np.sum((ratio < 0) & (acc > -DELTA_ACC))),  # descriptive
     }
 
 
 def verdict_h11(res, significant):
+    """Direction only, no minimum effect (0019); accuracy within DELTA_ACC is "same"."""
     _, r_lo, _ = res["r"]
-    a_hl, a_lo, a_hi = res["a"]
-    if a_hi < -DELTA_ACC or r_lo > MIN_VAR_REDUCTION:
+    _, a_lo, a_hi = res["a"]
+    if a_hi < -DELTA_ACC or r_lo > 0:
         return "refuted"
-    if (
-        significant
-        and res["r"][0] <= MIN_VAR_REDUCTION
-        and a_lo > -DELTA_ACC
-        and res["joint_wins"] > res["n_units"] / 2
-    ):
+    if significant and a_lo > -DELTA_ACC:
         return "supported"
     return "inconclusive"
 
@@ -243,18 +237,14 @@ def test_h12(ev):
 
 
 def verdict_h12(res, significant):
-    hl, lo, _ = res["delta"]
+    """Direction only, no minimum effect (0019)."""
+    _, lo, _ = res["delta"]
     pc = res["per_competitor"]
     if res["n_overlap"] and (
-        lo > MIN_RHO_EFFECT or pc.get("extratrees", -1) >= 0 or pc.get("multinomial", -1) >= 0
+        lo > 0 or pc.get("extratrees", -1) >= 0 or pc.get("multinomial", -1) >= 0
     ):
         return "refuted"
-    if (
-        res["n_overlap"] >= MIN_OVERLAP_UNITS
-        and significant
-        and hl <= MIN_RHO_EFFECT
-        and res["wins"] > res["n_overlap"] / 2
-    ):
+    if res["n_overlap"] >= MIN_OVERLAP_UNITS and significant:
         return "supported"
     return "inconclusive"
 
@@ -349,19 +339,31 @@ def fake_rows(rng, effect, acc_cost, unit_sd=0.0, n_dev=10, n_eval=23):
 
 def self_test():
     rng = np.random.default_rng(0)
+    # Acceptable verdicts per scenario. Without a minimum effect (0019), "no difference"
+    # cannot refute H1.1; H1.2 is refuted there only if the noise puts the family at or
+    # above ExtraTrees or Multinomial RF, so either verdict is right.
     expected = {
-        "lower rho and variance, same accuracy": (-0.1, 0.0, "supported", "supported"),
-        "no difference": (0.0, 0.0, "refuted", "refuted"),
-        "lower variance, accuracy lost": (-0.1, 0.02, "refuted", "supported"),
-        "effect near the minimum, noisy": (-0.02, 0.004, "inconclusive", "inconclusive", 0.08),
+        "lower rho and variance, same accuracy": (-0.1, 0.0, {"supported"}, {"supported"}),
+        "higher rho and variance": (0.1, 0.0, {"refuted"}, {"refuted"}),
+        "no difference": (0.0, 0.0, {"inconclusive"}, {"refuted", "inconclusive"}),
+        "lower variance, accuracy lost": (-0.1, 0.02, {"refuted"}, {"supported"}),
+        # A real but small effect: detected or not, never refuted.
+        "small effect, very noisy": (
+            -0.02,
+            0.004,
+            {"supported", "inconclusive"},
+            {"supported", "inconclusive"},
+            0.08,
+        ),
     }
     ok = True
     for label, (effect, cost, want11, want12, *sd) in expected.items():
         out = analyze(fake_rows(rng, effect, cost, *sd))
         got = (out["H1.1"]["verdict"], out["H1.2"]["verdict"])
-        status = "ok" if got == (want11, want12) else "UNEXPECTED"
+        status = "ok" if got[0] in want11 and got[1] in want12 else "UNEXPECTED"
         ok &= status == "ok"
-        print(f"--- {label}: expected {want11}/{want12}, got {got[0]}/{got[1]} [{status}]")
+        want = f"{'|'.join(sorted(want11))}/{'|'.join(sorted(want12))}"
+        print(f"--- {label}: expected {want}, got {got[0]}/{got[1]} [{status}]")
         report(out)
     return 0 if ok else 1
 

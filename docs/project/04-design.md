@@ -2,7 +2,7 @@
 doc: design
 status: active
 version: "0.1"
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Experimental design
@@ -35,10 +35,10 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
 | "varianza del bosque" | V_M = B̄: varianza entre los K bosques (uno por conjunto de entrenamiento, mismas semillas de árbol) de su vector de probabilidades, sumada sobre clases y promediada sobre el test. Con M = 100 | R16, R21; ours |
 | "ρ" | ρ̄ = v_L / σ² (ver Notación): correlación entre dos árboles entrenados con el mismo L y semillas independientes, agregada como cociente de sumas sobre puntos y clases. Es la que hace exacta V_M = ρ̄σ² + (1−ρ̄)σ²/M. Ni la ρ̄ de Breiman (R1) ni la de R8, que además difieren entre sí | R16; ours |
 | "error de cada árbol" | Brier multiclase medio de los árboles sueltos en el test, promediado sobre árboles y conjuntos de entrenamiento. Secundario: error 0-1 medio de los árboles | ours |
-| "igual accuracy" | no inferioridad: la accuracy del bosque (0-1, argmax del promedio de probabilidades, promediada sobre los K bosques) no es peor que la de la referencia por más de δ = 0.5 puntos porcentuales; ver la regla de H1.1 | ours |
+| "igual accuracy" | no inferioridad: la accuracy del bosque (0-1, argmax del promedio de probabilidades, promediada sobre los K bosques) no es peor que la de la referencia por más de δ = 0.5 puntos porcentuales; δ se revisa con el ruido entre semillas del piloto de desarrollo, antes de congelar (0019). Ver la regla de H1.1 | ours |
 | "con el mismo error de cada árbol" | en el plano (error de cada árbol, ρ̄), se compara ρ̄ a igual error, interpolando linealmente la frontera de cada método dentro del rango de error que comparten | ours |
 | "curva" | la frontera de Pareto (menor ρ̄ para cada error de cada árbol) de los puntos que traza un método con todas sus configuraciones, unida por segmentos | ours |
-| "se superponen dentro del ruido" | la diferencia de ρ̄ entre fronteras, promediada sobre el rango compartido (Δρ), tiene un intervalo de confianza entre datasets que no excluye 0 o que excluye efectos de 0.02 o más | ours |
+| "se superponen dentro del ruido" | la diferencia de ρ̄ entre fronteras, promediada sobre el rango compartido (Δρ), no difiere de 0 según el Wilcoxon de H1.2; sin un mínimo fijado de antemano (0019), eso se reporta como inconcluso, no como refutación | ours |
 | "la mayoría de los datasets" | más de la mitad de las 22 unidades de evaluación: los 19 datasets apartados, con las dos mfeat apartadas promediadas en una unidad (F06), más los 4 generadores sintéticos | F06; ours |
 | "presupuesto de ajuste" | hasta 12 configuraciones por método, fijadas en este documento (Shared setup); la configuración puntual de H1.1 se elige en los datasets de desarrollo con la misma regla para la familia y para RF | ours |
 | "tamaño del árbol" | profundidad máxima y cantidad de hojas de cada árbol, promediadas por configuración | ours |
@@ -83,6 +83,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - `analysis/forest_decomposition.py --self-test` genera probabilidades sintéticas con la estructura de una corrida (K = 20 bosques × M = 100 árboles × test × clases). Verifica las dos identidades de la Notación y que ρ̄ ordena bien un régimen dominado por L (ρ̄ = 0.96) y otro dominado por la semilla (ρ̄ = 0.03).
   - `analysis/compare_methods.py --self-test` arma 10 unidades de desarrollo y 23 de evaluación (con el par mfeat) en cuatro escenarios: efecto claro, sin efecto, varianza menor con accuracy perdida, y efecto chico y ruidoso. Emite el veredicto esperado en los cuatro (supported/supported, refuted/refuted, refuted/supported, inconclusive/inconclusive).
   - El dry run encontró un error en la regla de selección de H1.1, que se corrigió (ver Conditions de H1.1).
+  - 2026-12-04, con las reglas sin mínimos efectos (0019): cinco escenarios (se agrega "más ρ y más varianza"). Sin diferencia, H1.1 da inconclusive (ya no refuted); un efecto chico y real da supported o inconclusive, nunca refuted.
 
 ## Hypotheses
 
@@ -104,17 +105,16 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - Varianza: Wilcoxon de rangos con signo, unilateral (r < 0), sobre las 22 unidades (R22). Estimador de Hodges–Lehmann con IC bootstrap al 95 % (10 000 remuestreos de unidades, semilla 0).
   - Accuracy: la misma estimación de Hodges–Lehmann sobre a, con su IC.
   - `analysis/compare_methods.py`.
-- Minimum effect of interest: 10 % menos de varianza del bosque (r ≤ −0.10). El margen de accuracy es δ = 0.5 pp. Por qué: las diferencias de accuracy entre RF y ExtraTrees en R2 son de ese orden, y una reducción de varianza menor al 10 % no se distinguiría del ruido de K = 20. Se revisan con el ruido de desarrollo antes de congelar.
+- Minimum effect of interest: ninguno para la varianza (0019): se pre-registra solo la dirección (r < 0) y se reporta el tamaño con su IC. El margen de "igual accuracy" es δ = 0.5 pp, del orden de las diferencias entre RF y ExtraTrees en R2; se revisa con el ruido entre semillas del piloto de desarrollo antes de congelar.
 - Decision rule: supported, refuted o inconclusive, según estas condiciones:
-  - **Supported** si se cumplen las cuatro condiciones:
+  - **Supported** si se cumplen las dos condiciones:
     1. el Wilcoxon de r da p < α (α según Holm, ver Multiple comparisons);
-    2. el estimador de Hodges–Lehmann de r es ≤ −0.10;
-    3. el límite inferior del IC de a es > −0.5 pp;
-    4. en más de 11 de las 22 unidades se cumple a la vez r < 0 y a > −0.5 pp.
+    2. el límite inferior del IC de a es > −δ.
   - **Refuted** si se cumple cualquiera de estas dos condiciones:
-    1. el límite superior del IC de a es < −0.5 pp: la accuracy baja más que el margen. Es el "siempre que baja la varianza, baja la accuracy" de la pregunta;
-    2. el límite inferior del IC de r es > −0.10: se descarta una reducción que importe.
-  - **Inconclusive** en cualquier otro caso. Por ejemplo: la varianza baja, pero el IC de a cruza −0.5 pp.
+    1. el límite superior del IC de a es < −δ: la accuracy baja más que el margen. Es el "siempre que baja la varianza, baja la accuracy" de la pregunta;
+    2. el límite inferior del IC de r es > 0: la familia tiene más varianza que RF.
+  - **Inconclusive** en cualquier otro caso. Por ejemplo: la varianza baja, pero el IC de a cruza −δ; o no se detecta diferencia de varianza.
+  - Se reportan siempre, sin entrar en la regla: el Hodges–Lehmann de r y de a con sus IC, y en cuántas unidades se cumple a la vez r < 0 y a > −δ.
 - Competing explanation control: un control por cada explicación alternativa de 01-questions.md:
   - (a) Ventaja de ajuste: G* y R* se eligen con el mismo presupuesto y la misma regla en desarrollo, y H1.2 compara las curvas completas.
   - (b) Árboles más chicos: se registra el tamaño de los árboles. Análisis planificado: si G* tiene árboles más chicos que R*, se repite la comparación contra RF con `min_samples_leaf` elegido en desarrollo para igualar la cantidad de hojas de G*. Si la ventaja desaparece, se reporta como explicada por el tamaño.
@@ -136,17 +136,16 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
 - Evaluation scheme: el mismo protocolo de medición que H1.1. La unidad de remuestreo es el dataset.
 - Repetitions: K = 20 bosques de M = 100 árboles por configuración, con semillas comunes. ρ̄ y e se agregan dentro de la unidad antes de comparar.
 - Test: Wilcoxon de rangos con signo, unilateral (Δρ < 0), sobre las unidades con solapamiento. Hodges–Lehmann con IC bootstrap al 95 % (10 000 remuestreos, semilla 0). Es una sola comparación contra la frontera de los competidores, no cuatro pares, así que no hace falta un post-hoc por rangos (R23). `analysis/compare_methods.py`.
-- Minimum effect of interest: Δρ ≤ −0.02, en unidades de ρ̄. Las diferencias de ρ̄ entre configuraciones vecinas de una misma perilla son de ese orden; se revisa con el ruido entre semillas en desarrollo antes de congelar.
+- Minimum effect of interest: ninguno (0019): se pre-registra solo la dirección (Δρ < 0) y se reporta el tamaño con su IC.
 - Decision rule: supported, refuted o inconclusive, según estas condiciones:
-  - **Supported** si se cumplen las cuatro condiciones:
+  - **Supported** si se cumplen las dos condiciones:
     1. el Wilcoxon da p < α (Holm);
-    2. el estimador de Hodges–Lehmann de Δρ es ≤ −0.02;
-    3. Δρ < 0 en más de la mitad de las unidades con solapamiento;
-    4. al menos 16 de las 22 unidades tienen solapamiento.
+    2. al menos 16 de las 22 unidades tienen solapamiento.
   - **Refuted** si se cumple cualquiera de estas dos condiciones:
-    1. el límite inferior del IC de Δρ es > −0.02: las curvas se superponen dentro del ruido o la familia queda arriba;
+    1. el límite inferior del IC de Δρ es > 0: la familia queda arriba de los competidores;
     2. el estimador de Hodges–Lehmann de Δρ contra ExtraTrees solo, o contra Multinomial RF solo, es ≥ 0, aunque la mejora sobre RF sea real. Es el "ExtraTrees o Multinomial RF logran lo mismo o más" de la pregunta.
   - **Inconclusive** en cualquier otro caso, incluido que menos de 16 unidades tengan solapamiento.
+  - Se reportan siempre, sin entrar en la regla: el Hodges–Lehmann de Δρ con su IC y en cuántas unidades Δρ < 0.
 - Competing explanation control: un control por cada explicación alternativa de 01-questions.md:
   - (a) Ventaja de ajuste: mismo presupuesto (hasta 12 configuraciones) para todos y comparación de curvas completas, no de mejores puntos.
   - (b) Árboles más chicos: se reportan las curvas con el tamaño medio de los árboles de cada punto.

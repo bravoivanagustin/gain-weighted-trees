@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-12-03. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
+Última actualización: 2026-12-04. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
 
 ## Dónde está cada cosa
 
@@ -23,11 +23,12 @@
 ## Próximo paso
 
 - **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
-- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md`, decisión 0016). Pendiente de charlar con el usuario: sacar los mínimos efectos (10 % de varianza, Δρ = 0.02, cuenta de victorias) y dejar solo la dirección pre-registrada más estimaciones con IC; δ queda como regla de selección, calibrada con el piloto. El dry run del análisis pasa.
+- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md`, decisiones 0016 y 0019): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp define "igual accuracy" y se revisa con el piloto. El dry run del análisis pasa.
+- **Fase 3 terminada** (2026-12-03, CI en verde): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018).
+- **Fase 4 empezada** (2026-12-04): runner del protocolo (`experiments/mechanism.py`), generadores sintéticos verificados contra los errores de Bayes de R20 (`experiments/synthetic.py`) y figuras (`analysis/plot_mechanism.py`).
 
-- **Fase 3 terminada** (2026-12-03, salvo ver el CI después del push): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018). Un bosque de 100 árboles con 1700×20 tarda ~8 s.
-1. Runner de la fase 4 (protocolo de 0016) y generadores sintéticos; después el piloto en desarrollo, empezando por un par de datasets chicos.
-2. Piloto completo en los datasets de desarrollo: ruido entre semillas y cobertura de las grillas. Con eso se ajustan los mínimos efectos y se congela el diseño (tag `design-v1.0`).
+1. Piloto E002 (exploratorio, en curso): kc2, wdbc, diabetes, waveform y twonorm con la grilla completa. Cerrarlo con `experiment-log` y mirar las curvas.
+2. Piloto completo en los datasets de desarrollo: ruido entre semillas y cobertura de las grillas. Con eso se revisa δ y se congela el diseño (tag `design-v1.0`).
 3. Corrida confirmatoria en los 19 apartados (~30 h con 2 núcleos).
 
 ## Pendientes de ingeniería que no son de la fase actual

@@ -24,3 +24,4 @@ Formato: `NNNN-titulo-corto.md`, numeración correlativa. Una decisión no se bo
 | [0016](0016-protocolo-de-medicion-y-rho.md) | Un solo protocolo de medición (pool 2m, K = 20 conjuntos de entrenamiento) y ρ = fracción de la varianza de un árbol debida al conjunto de entrenamiento | Aceptada |
 | [0017](0017-semillas-del-bosque.md) | Un generador hijo por árbol (`spawn`), con el bootstrap primero: mismo bootstrap en todos los métodos con la misma semilla | Aceptada |
 | [0018](0018-margen-de-los-controles-del-bosque.md) | Controles del bosque contra sklearn: margen con Bonferroni sobre todas las comparaciones (1 % para el conjunto) y control árbol por árbol con los mismos pesos | Aceptada |
+| [0019](0019-sin-minimos-efectos-a-priori.md) | Reglas de H1.1 y H1.2 sin mínimos efectos: solo la dirección pre-registrada, el tamaño con IC; δ = 0.5 pp queda como definición de "igual accuracy" | Aceptada |
