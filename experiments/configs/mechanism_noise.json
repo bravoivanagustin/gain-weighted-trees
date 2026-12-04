@@ -1,0 +1,13 @@
+{
+  "split": "dev",
+  "K": 20,
+  "M": 100,
+  "methods": [
+    "rf",
+    "extratrees",
+    "dietterich",
+    "multinomial",
+    "family"
+  ],
+  "first_k": 20
+}

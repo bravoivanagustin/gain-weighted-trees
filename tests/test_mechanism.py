@@ -114,3 +114,23 @@ def test_an_exploratory_config_can_replace_the_family_grid():
     assert [p["T"] for _, p in configs] == [0.5, 0.01]
     assert all(p["max_features"] == 3 for _, p in configs)
     assert len(mechanism.configurations("family", 9)) == len(mechanism.FAMILY)
+
+
+def test_a_replicate_uses_other_training_sets_and_forest_seeds(tmp_path, monkeypatch):
+    monkeypatch.setattr(mechanism, "SYNTHETIC_M", 40)
+    monkeypatch.setattr(mechanism, "SYNTHETIC_TEST", 50)
+    seeds = []
+    fit = mechanism.fit_forest
+
+    def spy(method, params, X, y, seed, M):
+        seeds.append(seed)
+        return fit(method, params, X, y, seed, M)
+
+    monkeypatch.setattr(mechanism, "fit_forest", spy)
+    unit = mechanism.Unit("twonorm", "dev", K=2, first=20)
+    assert list(unit.ks) == [20, 21]
+    np.testing.assert_array_equal(
+        unit.training_set(20)[0], mechanism.Unit("twonorm", "dev", K=21).training_set(20)[0]
+    )
+    mechanism.run_configuration(unit, "rf", {"max_features": 1}, 2)
+    assert seeds == [1020, 1021]

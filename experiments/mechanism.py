@@ -11,7 +11,8 @@ file per unit, so several processes can share OUT_DIR).
 
 CONFIG (JSON) fixes K, M, the methods and the split; the grids are those of the design's
 Shared setup. An exploratory config may replace the family's grid with ``"family":
-[[scale, T, top_p], ...]``. The run is resumable: a configuration whose ``.npz`` already exists in
+[[scale, T, top_p], ...]``, and ``"first_k": 20`` runs a replicate on L_20 … L_39 (forest
+seeds 1020 …) to measure seed noise. The run is resumable: a configuration whose ``.npz`` already exists in
 OUT_DIR is read back, not trained again. Held-out datasets are refused unless the
 config says ``"split": "heldout"`` (confirmatory run only).
 """
@@ -113,10 +114,14 @@ def configurations(method, d, family=None):
 
 
 class Unit:
-    """Training sets L_0 … L_{K-1} and the fixed test set of one unit."""
+    """Training sets L_first … L_{first+K-1} and the fixed test set of one unit.
 
-    def __init__(self, name, split, K):
-        self.name, self.K = name, K
+    ``first`` > 0 gives a replicate on training sets disjoint in k from the default run
+    (used to measure seed noise); the test set does not change.
+    """
+
+    def __init__(self, name, split, K, first=0):
+        self.name, self.K, self.ks = name, K, range(first, first + K)
         if name in synthetic.GENERATORS:
             self._synthetic(name, split)
         else:
@@ -219,7 +224,7 @@ def on_unit_classes(proba, classes, n_classes):
 def run_configuration(unit, method, params, M):
     """Per-forest statistics of one configuration over the K training sets."""
     stats = []
-    for k in range(unit.K):
+    for k in unit.ks:
         X, y = unit.training_set(k)
         proba, classes, leaves, depth = fit_forest(method, params, X, y, FOREST_SEED_OFFSET + k, M)
         p = on_unit_classes(proba(unit.X_test), classes, unit.n_classes)
@@ -264,7 +269,7 @@ def _safe(label):
 
 
 def run_unit(name, config, out_dir):
-    unit = Unit(name, config["split"], config["K"])
+    unit = Unit(name, config["split"], config["K"], config.get("first_k", 0))
     M = config["M"]
     family = [tuple(c) for c in config["family"]] if "family" in config else None
     summary_path = out_dir / "summary" / f"{name}.csv"
