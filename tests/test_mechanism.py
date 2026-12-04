@@ -37,14 +37,35 @@ def test_held_out_datasets_are_refused_in_development():
         mechanism.Unit("vehicle", "dev", K=2)
 
 
-def test_training_sets_are_fixed_by_k_and_disjoint_from_test():
+def fake_load(n):
+    """Stands in for ``datasets.load`` (data/ is not in git): column 0 is the row id."""
+
+    def load(_did):
+        X = np.column_stack([np.arange(n), np.zeros(n)]).astype(np.float32)
+        y = (np.arange(n) % 3 == 0).astype(np.intp)
+        return X, y
+
+    return load
+
+
+def test_training_sets_are_fixed_by_k_and_disjoint_from_test(monkeypatch):
+    monkeypatch.setattr(mechanism.datasets, "load", fake_load(522))  # kc2 has 522 rows
     unit = mechanism.Unit("kc2", "dev", K=2)
     X0, _ = unit.training_set(0)
     np.testing.assert_array_equal(X0, unit.training_set(0)[0])
     assert not np.array_equal(X0, unit.training_set(1)[0])
     assert len(X0) == len(unit.y_pool) // 2
-    # Pool and test come from one split of the rows (duplicates aside, F01).
     assert len(unit.y_pool) + len(unit.y_test) == 522
+    assert len(unit.y_test) == round(522 / 3)
+    rows = set(X0[:, 0])
+    assert len(rows) == len(X0)  # without replacement
+    assert rows.isdisjoint(unit.X_test[:, 0])  # the test set never trains
+
+
+def test_large_datasets_are_truncated_to_5000_rows(monkeypatch):
+    monkeypatch.setattr(mechanism.datasets, "load", fake_load(10_992))  # pendigits
+    unit = mechanism.Unit("pendigits", "dev", K=2)
+    assert len(unit.y_pool) + len(unit.y_test) == mechanism.N_MAX
 
 
 def test_synthetic_development_and_evaluation_seeds_differ():
