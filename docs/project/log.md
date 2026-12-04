@@ -57,3 +57,17 @@ Diseño experimental activo (`docs/project/04-design.md`, decisión 0016), sin c
 
 ## 2026-12-04 NOTE E002 correction
 En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d⌉ es 3-22 %, no 5-22 %: kc2 baja 3 % (0.0803 → 0.0777); diabetes 8 %, wdbc 18 %, waveform 20 %, twonorm 22 %.
+
+## 2026-12-04 E003 — Grilla de T ampliada de la familia en las unidades de E002
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: 67fece8
+- Config: experiments/configs/mechanism_wide_t.json (sha256 c6358327c5db)
+- Seeds: L_k: 0-19; bosque: 1000-1019
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_wide_t.json runs/E003 --unit ... (dos procesos: waveform, twonorm, kc2 | wdbc, diabetes)`
+- Outputs: runs/E003/
+- Status: completed
+- Result: Familia con T ∈ {0.2, 0.3, 0.5, 1, 2} (max) y {0.003, 0.01, 0.03} (weight), sin top_p, en las 5 unidades de E002 (K = 20, M = 100). Ahora la familia recorre la curva: ρ̄ baja de 0.040 a 0.015 (diabetes), 0.027 a 0.0043 (twonorm), 0.037 a 0.011 (waveform), 0.041 a 0.007 (wdbc) y 0.080 a 0.061 (kc2), con más error de cada árbol y 1.5-3 veces más hojas. A la vista de las figuras (runs/E003/figures, con E002), su frontera queda casi encima de la de Multinomial RF en waveform, wdbc y twonorm; ExtraTrees queda más abajo en twonorm y en la parte de bajo error de wdbc y waveform; Dietterich queda más abajo en diabetes; en kc2 todo cae en un rango de Brier de 0.014 y manda Multinomial RF. Accuracy del bosque con T alta (max): sube en twonorm (95.5 → 96.7 %) y wdbc (94.4 → 95.6 %), baja en waveform (82.9 → 81.4 %) y diabetes (75.9 → 74.7 %), igual en kc2.
+- Interpretation: Con T entre 0.1 y 1 (max) o 0.003 y 0.03 (weight) la familia cubre el rango de ρ̄ de los competidores, así que la grilla del diseño debe moverse ahí. A simple vista, la familia no queda debajo de la frontera de los competidores: traza aproximadamente la misma curva que Multinomial RF. Sin el ruido entre semillas no se sabe qué diferencias son reales. Exploratorio.
+- Next: Medir el ruido entre semillas (repetir algunas configuraciones con otros L_k) y proponer la grilla nueva de la familia para el diseño, antes de congelarlo.
