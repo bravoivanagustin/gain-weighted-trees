@@ -54,9 +54,11 @@ SYNTHETIC_TEST_SEED = 9_999  # development test set; evaluation uses 10 000 + 9 
 
 DIETTERICH_K = (2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 200)
 MULTINOMIAL_B = (0.3, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300)
-FAMILY = [("max", t, p) for t in (0.003, 0.01, 0.03, 0.1) for p in (None, 0.9)] + [
-    ("weight", t, p) for t in (1e-4, 1e-3) for p in (None, 0.9)
-]
+FAMILY = (  # 0020: the range where the family spans the competitors' rho (E003, E004)
+    [("max", t, None) for t in (0.03, 0.1, 0.3, 0.5, 1.0, 2.0)]
+    + [("max", t, 0.9) for t in (0.3, 1.0)]
+    + [("weight", t, None) for t in (0.001, 0.003, 0.01, 0.03)]
+)
 METHODS = ("rf", "extratrees", "dietterich", "multinomial", "family")
 SUMMARY_FIELDS = (
     "unit",

@@ -1,7 +1,7 @@
 ---
 doc: design
 status: active
-version: "0.1"
+version: "0.2"
 updated: 2026-12-04
 ---
 
@@ -35,7 +35,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
 | "varianza del bosque" | V_M = B̄: varianza entre los K bosques (uno por conjunto de entrenamiento, mismas semillas de árbol) de su vector de probabilidades, sumada sobre clases y promediada sobre el test. Con M = 100 | R16, R21; ours |
 | "ρ" | ρ̄ = v_L / σ² (ver Notación): correlación entre dos árboles entrenados con el mismo L y semillas independientes, agregada como cociente de sumas sobre puntos y clases. Es la que hace exacta V_M = ρ̄σ² + (1−ρ̄)σ²/M. Ni la ρ̄ de Breiman (R1) ni la de R8, que además difieren entre sí | R16; ours |
 | "error de cada árbol" | Brier multiclase medio de los árboles sueltos en el test, promediado sobre árboles y conjuntos de entrenamiento. Secundario: error 0-1 medio de los árboles | ours |
-| "igual accuracy" | no inferioridad: la accuracy del bosque (0-1, argmax del promedio de probabilidades, promediada sobre los K bosques) no es peor que la de la referencia por más de δ = 0.5 puntos porcentuales; δ se revisa con el ruido entre semillas del piloto de desarrollo, antes de congelar (0019). Ver la regla de H1.1 | ours |
+| "igual accuracy" | no inferioridad: la accuracy del bosque (0-1, argmax del promedio de probabilidades, promediada sobre los K bosques) no es peor que la de la referencia por más de δ = 0.5 puntos porcentuales (0019), confirmado con el ruido entre semillas de E004 (0020). Ver la regla de H1.1 | ours |
 | "con el mismo error de cada árbol" | en el plano (error de cada árbol, ρ̄), se compara ρ̄ a igual error, interpolando linealmente la frontera de cada método dentro del rango de error que comparten | ours |
 | "curva" | la frontera de Pareto (menor ρ̄ para cada error de cada árbol) de los puntos que traza un método con todas sus configuraciones, unida por segmentos | ours |
 | "se superponen dentro del ruido" | la diferencia de ρ̄ entre fronteras, promediada sobre el rango compartido (Δρ), no difiere de 0 según el Wilcoxon de H1.2; sin un mínimo fijado de antemano (0019), eso se reporta como inconcluso, no como refutación | ours |
@@ -52,10 +52,10 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   | ExtraTrees (R2) | `sklearn.ensemble.ExtraTreesClassifier` sin bootstrap, como el original | `max_features` ∈ m(d) |
   | Dietterich (R3) | `gwtree`, bootstrap, `max_features = ⌈√d⌉`, `DietterichSelector(k)` | k ∈ {2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 200} |
   | Multinomial RF (R4) | `gwtree`, bootstrap, `max_features = ⌈√d⌉`, `MultinomialSelector(b1 = b2 = b)` | b ∈ {0.3, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300} |
-  | Familia (nuestra) | `gwtree`, bootstrap, `max_features = ⌈√d⌉`, `GainWeightedSelector` | `scale="max"`: T ∈ {0.003, 0.01, 0.03, 0.1} × `top_p` ∈ {None, 0.9}; `scale="weight"`: T ∈ {1e-4, 1e-3} × `top_p` ∈ {None, 0.9} |
+  | Familia (nuestra) | `gwtree`, bootstrap, `max_features = ⌈√d⌉`, `GainWeightedSelector` | `scale="max"`: T ∈ {0.03, 0.1, 0.3, 0.5, 1, 2}, más T ∈ {0.3, 1} con `top_p = 0.9`; `scale="weight"`: T ∈ {0.001, 0.003, 0.01, 0.03} (0020) |
 
   - m(d) son los valores distintos de {1, ⌈√d/4⌉, ⌈√d/2⌉, ⌈√d⌉, ⌈2√d⌉, ⌈d/8⌉, ⌈d/4⌉, ⌈3d/8⌉, ⌈d/2⌉, ⌈5d/8⌉, ⌈3d/4⌉, d}, recortados a [1, d]. Con d chico quedan menos de 12: es todo el espacio de la perilla.
-  - La grilla de T sale del piloto E001 (log 2026-12-02), que no midió error ni ρ.
+  - La grilla de T de la familia sale de los pilotos de desarrollo E002–E004 (0020): con la grilla anterior, tomada de E001, la familia era casi igual a RF; con esta recorre el rango de ρ̄ de los competidores. Top-p va solo con T ≥ 0.3: con T baja el mejor corte ya acumula casi toda la probabilidad y top-p no cambia nada (en E002 sus puntos caían sobre los de `top_p = None`).
   - Las bases de Dietterich y Multinomial RF no son las originales (Dietterich no usaba bootstrap; Multinomial RF no usa `max_features`). Se ponen sobre la misma base que la familia para comparar selectores y no implementaciones (0016).
 - **Compute:** VM aarch64 de 2 núcleos, NumPy puro. Hasta 96 000 árboles de `gwtree` por dataset (≤ 48 configuraciones × K = 20 × M = 100), más ExtraTrees de sklearn. Estimado con los tiempos del 2026-12-03 (~0.1 s por árbol con m ≈ 1700 filas y `max_features = ⌈√d⌉`; más con `max_features` grande): ~3 h por dataset y por núcleo. Son ~30 h con 2 núcleos para los 19 apartados (los sintéticos, con m = 300, son baratos) y ~15 h para los 10 de desarrollo. Esto responde la pregunta abierta 7.
 - **Tuning budget:** hasta 12 configuraciones por método, las de la tabla, iguales en todos los datasets. Nada se ajusta por dataset. Para H1.1 se elige **una** configuración de la familia y **una** de RF en los 10 datasets de desarrollo, con la misma regla para las dos, y se aplican sin cambios a los apartados.
@@ -105,7 +105,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - Varianza: Wilcoxon de rangos con signo, unilateral (r < 0), sobre las 22 unidades (R22). Estimador de Hodges–Lehmann con IC bootstrap al 95 % (10 000 remuestreos de unidades, semilla 0).
   - Accuracy: la misma estimación de Hodges–Lehmann sobre a, con su IC.
   - `analysis/compare_methods.py`.
-- Minimum effect of interest: ninguno para la varianza (0019): se pre-registra solo la dirección (r < 0) y se reporta el tamaño con su IC. El margen de "igual accuracy" es δ = 0.5 pp, del orden de las diferencias entre RF y ExtraTrees en R2; se revisa con el ruido entre semillas del piloto de desarrollo antes de congelar.
+- Minimum effect of interest: ninguno para la varianza (0019): se pre-registra solo la dirección (r < 0) y se reporta el tamaño con su IC. El margen de "igual accuracy" es δ = 0.5 pp, del orden de las diferencias entre RF y ExtraTrees en R2 y por encima del ruido entre semillas de la accuracy de una corrida en desarrollo (0.14–0.44 pp, E004; 0020).
 - Decision rule: supported, refuted o inconclusive, según estas condiciones:
   - **Supported** si se cumplen las dos condiciones:
     1. el Wilcoxon de r da p < α (α según Holm, ver Multiple comparisons);

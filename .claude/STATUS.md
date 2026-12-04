@@ -23,12 +23,12 @@
 ## Próximo paso
 
 - **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
-- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md`, decisiones 0016 y 0019): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp define "igual accuracy" y se revisa con el piloto. El dry run del análisis pasa.
+- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md` v0.2, decisiones 0016, 0019 y 0020): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004. El dry run del análisis pasa.
 - **Fase 3 terminada** (2026-12-03, CI en verde): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018).
 - **Fase 4 empezada** (2026-12-04): runner del protocolo (`experiments/mechanism.py`), generadores sintéticos verificados contra los errores de Bayes de R20 (`experiments/synthetic.py`) y figuras (`analysis/plot_mechanism.py`).
 
-1. Piloto E002 (exploratorio, en curso): kc2, wdbc, diabetes, waveform y twonorm con la grilla completa. Cerrarlo con `experiment-log` y mirar las curvas.
-2. Piloto completo en los datasets de desarrollo: ruido entre semillas y cobertura de las grillas. Con eso se revisa δ y se congela el diseño (tag `design-v1.0`).
+1. Piloto completo en desarrollo (E005): los 10 datasets `dev` y los 4 sintéticos con la grilla de 0020. Con eso, la selección de H1.1 en desarrollo y el análisis completo de punta a punta.
+2. El usuario revisa y congela el diseño (tag `design-v1.0`).
 3. Corrida confirmatoria en los 19 apartados (~30 h con 2 núcleos).
 
 ## Pendientes de ingeniería que no son de la fase actual

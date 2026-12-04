@@ -58,7 +58,7 @@ def _axes(ax, xlabel, ylabel):
 def temperature_tag(config):
     """Short label of a family config ("0.2" for scale=max, "w0.01" for scale=weight).
 
-    Configs with top_p are left unlabeled: they sit on top of their top_p=None twin.
+    Configs with top_p are left unlabeled, so the labels do not pile up.
     """
     scale, t, top_p = config.split(":")
     if top_p != "top_p=None":
