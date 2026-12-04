@@ -1,0 +1,25 @@
+{
+  "id": "E004",
+  "title": "R\u00e9plica de E002+E003 en L_20-L_39 (ruido entre semillas)",
+  "hypothesis": null,
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-04T15:09:41",
+  "commit": "8f6d043",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/mechanism_noise.json",
+  "config_sha256": "b66888aafac71ed87709eaf0706a4824f710ac36572000e8ce428b8e1002b1ab",
+  "seeds": "L_k: 20-39; bosque: 1020-1039",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_noise.json runs/E004 --unit ... && ... mechanism_noise_wide_t.json runs/E004 --unit ... (dos procesos: waveform, twonorm, kc2 | wdbc, diabetes)",
+  "allow_test_reason": null,
+  "closed": "2026-12-04T17:36:25",
+  "status": "completed",
+  "verdict": null
+}

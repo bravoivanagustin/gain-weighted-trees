@@ -71,3 +71,17 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: Familia con T ∈ {0.2, 0.3, 0.5, 1, 2} (max) y {0.003, 0.01, 0.03} (weight), sin top_p, en las 5 unidades de E002 (K = 20, M = 100). Ahora la familia recorre la curva: ρ̄ baja de 0.040 a 0.015 (diabetes), 0.027 a 0.0043 (twonorm), 0.037 a 0.011 (waveform), 0.041 a 0.007 (wdbc) y 0.080 a 0.061 (kc2), con más error de cada árbol y 1.5-3 veces más hojas. A la vista de las figuras (runs/E003/figures, con E002), su frontera queda casi encima de la de Multinomial RF en waveform, wdbc y twonorm; ExtraTrees queda más abajo en twonorm y en la parte de bajo error de wdbc y waveform; Dietterich queda más abajo en diabetes; en kc2 todo cae en un rango de Brier de 0.014 y manda Multinomial RF. Accuracy del bosque con T alta (max): sube en twonorm (95.5 → 96.7 %) y wdbc (94.4 → 95.6 %), baja en waveform (82.9 → 81.4 %) y diabetes (75.9 → 74.7 %), igual en kc2.
 - Interpretation: Con T entre 0.1 y 1 (max) o 0.003 y 0.03 (weight) la familia cubre el rango de ρ̄ de los competidores, así que la grilla del diseño debe moverse ahí. A simple vista, la familia no queda debajo de la frontera de los competidores: traza aproximadamente la misma curva que Multinomial RF. Sin el ruido entre semillas no se sabe qué diferencias son reales. Exploratorio.
 - Next: Medir el ruido entre semillas (repetir algunas configuraciones con otros L_k) y proponer la grilla nueva de la familia para el diseño, antes de congelarlo.
+
+## 2026-12-04 E004 — Réplica de E002+E003 en L_20-L_39 (ruido entre semillas)
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: 8f6d043
+- Config: experiments/configs/mechanism_noise.json (sha256 b66888aafac7)
+- Seeds: L_k: 20-39; bosque: 1020-1039
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_noise.json runs/E004 --unit ... && ... mechanism_noise_wide_t.json runs/E004 --unit ... (dos procesos: waveform, twonorm, kc2 | wdbc, diabetes)`
+- Outputs: runs/E004/
+- Status: completed
+- Result: Ruido de una corrida (desvío robusto por config, A=E002+E003 vs B=E004): rho 3-16 % relativo (twonorm 15, wdbc 16; resto <= 4), V_M 2-11 %, acc 0.14-0.44 pp, Brier del árbol <= 0.004. Delta-rho de H1.2 (familia - frontera) positivo en las 5 unidades en A y en B (0.0008-0.0099). Por competidor: familia debajo de RF en casi todas (A y B), encima de ExtraTrees en twonorm/waveform/wdbc y debajo en diabetes, ~0 contra Multinomial. V_M mínima con acc >= mejor RF - 0.5 pp: familia -13 a -28 % (A) y -3 a -53 % (B) en las 5 unidades; ExtraTrees y Multinomial en rangos parecidos. Salidas: runs/E004/seed_noise.txt, vm_at_rf_acc.txt.
+- Interpretation: El ruido es chico frente a las diferencias familia-RF y el signo de Delta-rho se repite en las dos réplicas: la familia queda debajo de RF y apenas encima de la frontera de los competidores (sobre todo por ExtraTrees). La comparación a accuracy de RF es inestable porque elige el mejor RF por accuracy en test, que tiene ruido de ~0.3 pp.
+- Next: Proponer la grilla nueva de la familia (T 0.1-2 max, 0.003-0.03 weight) para 04-design.md; el usuario decide.
