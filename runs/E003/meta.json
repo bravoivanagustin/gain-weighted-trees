@@ -18,5 +18,8 @@
   "config_sha256": "c6358327c5db9c4463aa512cbdc143ad0f146fc688b2e56e960a35db2c98efba",
   "seeds": "L_k: 0-19; bosque: 1000-1019",
   "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_wide_t.json runs/E003 --unit ... (dos procesos: waveform, twonorm, kc2 | wdbc, diabetes)",
-  "allow_test_reason": null
+  "allow_test_reason": null,
+  "closed": "2026-12-04T13:40:12",
+  "status": "completed",
+  "verdict": null
 }
