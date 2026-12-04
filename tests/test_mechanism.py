@@ -1,0 +1,87 @@
+"""The runner of the measurement protocol (experiments/mechanism.py)."""
+
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+import mechanism  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "d, expected",
+    [
+        (1, [1]),
+        (4, [1, 2, 3, 4]),
+        (8, [1, 2, 3, 4, 5, 6, 8]),
+        (21, [1, 2, 3, 5, 6, 8, 10, 11, 14, 16, 21]),
+    ],
+)
+def test_max_features_grid(d, expected):
+    assert mechanism.max_features_grid(d) == expected
+
+
+@pytest.mark.parametrize("method", mechanism.METHODS)
+def test_at_most_twelve_configurations(method):
+    for d in (4, 21, 64):
+        configs = mechanism.configurations(method, d)
+        assert 1 <= len(configs) <= 12
+        assert len({label for label, _ in configs}) == len(configs)
+
+
+def test_held_out_datasets_are_refused_in_development():
+    with pytest.raises(ValueError, match="heldout dataset"):
+        mechanism.Unit("vehicle", "dev", K=2)
+
+
+def test_training_sets_are_fixed_by_k_and_disjoint_from_test():
+    unit = mechanism.Unit("kc2", "dev", K=2)
+    X0, _ = unit.training_set(0)
+    np.testing.assert_array_equal(X0, unit.training_set(0)[0])
+    assert not np.array_equal(X0, unit.training_set(1)[0])
+    assert len(X0) == len(unit.y_pool) // 2
+    # Pool and test come from one split of the rows (duplicates aside, F01).
+    assert len(unit.y_pool) + len(unit.y_test) == 522
+
+
+def test_synthetic_development_and_evaluation_seeds_differ():
+    dev = mechanism.Unit("twonorm", "dev", K=2)
+    ev = mechanism.Unit("twonorm", "heldout", K=2)
+    assert not np.array_equal(dev.X_test, ev.X_test)
+    assert not np.array_equal(dev.training_set(0)[0], ev.training_set(0)[0])
+    assert len(dev.y_test) == mechanism.SYNTHETIC_TEST
+
+
+def test_run_writes_one_row_per_configuration_and_resumes(tmp_path, monkeypatch):
+    monkeypatch.setattr(mechanism, "SYNTHETIC_M", 40)
+    monkeypatch.setattr(mechanism, "SYNTHETIC_TEST", 50)
+    config = {"split": "dev", "K": 2, "M": 3, "methods": ["rf", "extratrees"]}
+    mechanism.run_unit("waveform", config, tmp_path)
+    rows = list(csv.DictReader((tmp_path / "summary" / "waveform.csv").open()))
+    expected = sum(len(mechanism.configurations(m, 21)) for m in config["methods"])
+    assert len(rows) == expected
+    assert {r["split"] for r in rows} == {"dev"}
+
+    mechanism.run_unit("waveform", config, tmp_path)  # nothing left to do
+    assert len(list(csv.DictReader((tmp_path / "summary" / "waveform.csv").open()))) == expected
+
+    # Losing the summary keeps the per-forest statistics; the rows are rebuilt from them.
+    first = {(r["method"], r["config"]): r["V_M"] for r in rows}
+    (tmp_path / "summary" / "waveform.csv").unlink()
+    mechanism.run_unit("waveform", config, tmp_path)
+    again = list(csv.DictReader((tmp_path / "summary" / "waveform.csv").open()))
+    assert {(r["method"], r["config"]): r["V_M"] for r in again} == first
+
+
+def test_missing_class_in_a_training_set_gets_a_zero_column():
+    X = np.array([[0.0], [1.0], [2.0], [3.0]], dtype=np.float32)
+    y = np.array([0, 0, 2, 2])
+    proba, classes, _, _ = mechanism.fit_forest("rf", {"max_features": 1}, X, y, 0, 2)
+    assert list(classes) == [0, 2]
+    full = mechanism.on_unit_classes(proba(X), classes, 3)
+    assert full.shape == (2, 4, 3)
+    np.testing.assert_array_equal(full[..., 1], 0)
+    np.testing.assert_array_equal(full[..., [0, 2]], proba(X))
