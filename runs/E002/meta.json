@@ -1,0 +1,22 @@
+{
+  "id": "E002",
+  "title": "Piloto del mecanismo en desarrollo: kc2, wdbc, diabetes, waveform, twonorm",
+  "hypothesis": null,
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-04T06:13:55",
+  "commit": "a2305fd",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/mechanism_pilot.json",
+  "config_sha256": "600f27c0822e9ad9997ec6611cf6bbeb094a080bb7e7425881a320bff4376bbb",
+  "seeds": "L_k: 0-19; bosque: 1000-1019",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_pilot.json runs/E002 --unit kc2 --unit wdbc --unit diabetes  &&  ... --unit waveform --unit twonorm (dos procesos)",
+  "allow_test_reason": null
+}
