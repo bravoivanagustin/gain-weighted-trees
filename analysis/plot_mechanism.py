@@ -55,6 +55,18 @@ def _axes(ax, xlabel, ylabel):
         ax.spines[side].set_color(GRID)
 
 
+def temperature_tag(config):
+    """Short label of a family config ("0.2" for scale=max, "w0.01" for scale=weight).
+
+    Configs with top_p are left unlabeled: they sit on top of their top_p=None twin.
+    """
+    scale, t, top_p = config.split(":")
+    if top_p != "top_p=None":
+        return ""
+    t = t.removeprefix("T=")
+    return t if scale == "max" else f"w{t}"
+
+
 def plot_unit(rows, out):
     unit = rows[0]["unit"]
     fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.6), constrained_layout=True)
@@ -75,6 +87,18 @@ def plot_unit(rows, out):
             linewidth=2,
             label=label,
         )
+        if method == "family":
+            for r in pts:
+                tag = temperature_tag(r["config"])
+                if tag:
+                    left.annotate(
+                        tag,
+                        (r["tree_brier"], r["rho"]),
+                        xytext=(4, 3),
+                        textcoords="offset points",
+                        fontsize=7,
+                        color=MUTED,
+                    )
         right.scatter(
             [r["V_M"] for r in pts],
             [100 * r["forest_acc"] for r in pts],
