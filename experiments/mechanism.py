@@ -10,7 +10,8 @@ file per unit, so several processes can share OUT_DIR).
     uv run python experiments/mechanism.py CONFIG OUT_DIR --unit diabetes [--unit ...]
 
 CONFIG (JSON) fixes K, M, the methods and the split; the grids are those of the design's
-Shared setup. The run is resumable: a configuration whose ``.npz`` already exists in
+Shared setup. An exploratory config may replace the family's grid with ``"family":
+[[scale, T, top_p], ...]``. The run is resumable: a configuration whose ``.npz`` already exists in
 OUT_DIR is read back, not trained again. Held-out datasets are refused unless the
 config says ``"split": "heldout"`` (confirmatory run only).
 """
@@ -88,8 +89,11 @@ def max_features_grid(d):
     return sorted({min(max(1, math.ceil(v)), d) for v in raw})
 
 
-def configurations(method, d):
-    """``(label, params)`` of every configuration of ``method`` for d features."""
+def configurations(method, d, family=None):
+    """``(label, params)`` of every configuration of ``method`` for d features.
+
+    ``family`` replaces the design's grid of the family (exploratory runs only).
+    """
     sqrt_d = math.ceil(math.sqrt(d))
     if method in ("rf", "extratrees"):
         return [(f"mf={m}", {"max_features": m}) for m in max_features_grid(d)]
@@ -100,7 +104,7 @@ def configurations(method, d):
     if method == "family":
         return [
             (f"{s}:T={t}:top_p={p}", {"max_features": sqrt_d, "scale": s, "T": t, "top_p": p})
-            for s, t, p in FAMILY
+            for s, t, p in (FAMILY if family is None else family)
         ]
     raise ValueError(f"unknown method {method!r}")
 
@@ -262,6 +266,7 @@ def _safe(label):
 def run_unit(name, config, out_dir):
     unit = Unit(name, config["split"], config["K"])
     M = config["M"]
+    family = [tuple(c) for c in config["family"]] if "family" in config else None
     summary_path = out_dir / "summary" / f"{name}.csv"
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     done = set()
@@ -269,7 +274,7 @@ def run_unit(name, config, out_dir):
         done = {(r["unit"], r["method"], r["config"]) for r in csv.DictReader(summary_path.open())}
     print(f"{name}: d={unit.d} m={unit.m} test={len(unit.y_test)} classes={unit.n_classes}")
     for method in config["methods"]:
-        for label, params in configurations(method, unit.d):
+        for label, params in configurations(method, unit.d, family):
             if (name, method, label) in done:
                 continue
             npz = out_dir / "stats" / name / method / f"{_safe(label)}.npz"

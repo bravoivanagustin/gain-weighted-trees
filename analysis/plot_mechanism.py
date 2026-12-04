@@ -1,10 +1,13 @@
-"""Figures of a mechanism run: one per unit, from RUN_DIR/summary/<unit>.csv.
+"""Figures of mechanism runs: one per unit, from RUN_DIR/summary/<unit>.csv.
+
+With several run directories, the rows of each unit are pooled (for example, a run with
+a wider family grid next to the pilot) and the figures go to the first directory.
 
 Left: the plane of H1.2, error of each tree (Brier) against rho, every configuration as
 a point and each method's Pareto front as a line. Right: forest accuracy against the
 forest's variance V_M, the plane of H1.1. Descriptive only: no test, no selection.
 
-    uv run python analysis/plot_mechanism.py runs/E002
+    uv run python analysis/plot_mechanism.py runs/E002 [runs/E003 ...]
 """
 
 import argparse
@@ -111,15 +114,18 @@ def plot_unit(rows, out):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("run_dir", type=Path)
+    parser.add_argument("run_dirs", type=Path, nargs="+")
     args = parser.parse_args(argv)
-    out_dir = args.run_dir / "figures"
+    out_dir = args.run_dirs[0] / "figures"
     out_dir.mkdir(exist_ok=True)
-    for path in sorted((args.run_dir / "summary").glob("*.csv")):
-        rows = read(path)
+    units = {}
+    for run_dir in args.run_dirs:
+        for path in sorted((run_dir / "summary").glob("*.csv")):
+            units.setdefault(path.stem, []).extend(read(path))
+    for unit, rows in sorted(units.items()):
         if rows:
-            plot_unit(rows, out_dir / f"{path.stem}.png")
-            print(out_dir / f"{path.stem}.png")
+            plot_unit(rows, out_dir / f"{unit}.png")
+            print(out_dir / f"{unit}.png")
     return 0
 
 

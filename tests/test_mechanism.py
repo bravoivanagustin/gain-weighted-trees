@@ -106,3 +106,11 @@ def test_missing_class_in_a_training_set_gets_a_zero_column():
     assert full.shape == (2, 4, 3)
     np.testing.assert_array_equal(full[..., 1], 0)
     np.testing.assert_array_equal(full[..., [0, 2]], proba(X))
+
+
+def test_an_exploratory_config_can_replace_the_family_grid():
+    grid = [("max", 0.5, None), ("weight", 0.01, None)]
+    configs = mechanism.configurations("family", 9, grid)
+    assert [p["T"] for _, p in configs] == [0.5, 0.01]
+    assert all(p["max_features"] == 3 for _, p in configs)
+    assert len(mechanism.configurations("family", 9)) == len(mechanism.FAMILY)

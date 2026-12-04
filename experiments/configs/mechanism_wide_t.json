@@ -1,0 +1,10 @@
+{
+  "split": "dev",
+  "K": 20,
+  "M": 100,
+  "methods": ["family"],
+  "family": [
+    ["max", 0.2, null], ["max", 0.3, null], ["max", 0.5, null], ["max", 1.0, null], ["max", 2.0, null],
+    ["weight", 0.003, null], ["weight", 0.01, null], ["weight", 0.03, null]
+  ]
+}
