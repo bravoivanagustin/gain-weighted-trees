@@ -40,3 +40,20 @@ Lista de datasets congelada por decisión del usuario: `experiments/datasets.csv
 
 ## 2026-12-03 NOTE (experiment-design)
 Diseño experimental activo (`docs/project/04-design.md`, decisión 0016), sin congelar. Un solo protocolo para todos los datasets: pool 2m, K = 20 conjuntos de entrenamiento sin reposición, bosques de 100 árboles. ρ̄ es la fracción de la varianza de un árbol que se debe al conjunto de entrenamiento, con la que la fórmula de varianza del proyecto vale exactamente. H1.1 y H1.2 son confirmatorias y se evalúan sobre 22 unidades (19 apartados con el par mfeat promediado, más 4 sintéticos), con Wilcoxon y Holm. H3.1 queda fuera del diseño. El dry run (`--self-test` de `analysis/`) encontró y corrigió un sesgo en la selección de configuraciones de H1.1. Literatura: R21–R23.
+
+## 2026-12-04 E002 — Piloto del mecanismo en desarrollo: kc2, wdbc, diabetes, waveform, twonorm
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: a2305fd
+- Config: experiments/configs/mechanism_pilot.json (sha256 600f27c0822e)
+- Seeds: L_k: 0-19; bosque: 1000-1019
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_pilot.json runs/E002 --unit kc2 --unit wdbc --unit diabetes  &&  ... --unit waveform --unit twonorm (dos procesos)`
+- Outputs: runs/E002/
+- Status: completed
+- Result: 5 unidades de desarrollo (kc2, wdbc, diabetes, waveform, twonorm) × 5 métodos, todas las configuraciones (50-60 por unidad), K = 20 × M = 100; las identidades de forest_decomposition valen en todas. Familia: con T ≤ 0.03 (max) y T = 1e-4 (weight) queda igual a RF con ⌈√d⌉ (ρ̄, Brier de los árboles y hojas iguales dentro de ±2 %). Recién con T = 0.1 (max) baja ρ̄ 5-22 % frente a RF ⌈√d⌉ (twonorm 0.027→0.021, waveform 0.037→0.030, wdbc 0.041→0.033, diabetes 0.040→0.037, kc2 0.080→0.078) con el Brier de los árboles casi igual (−0.4 % a +2.4 %) y 0-25 % más hojas. ExtraTrees tiene la frontera más baja en waveform, twonorm y wdbc; Dietterich en diabetes. Figuras en runs/E002/figures/ (analysis/plot_mechanism.py).
+- Interpretation: La grilla de T del diseño no cubre la curva: los 12 puntos de la familia caen en un racimo junto a RF ⌈√d⌉, así que H1.2 no podría comparar curvas. El primer movimiento aparece en T = 0.1 y va en la dirección esperada (menos ρ̄ sin más error de cada árbol), pero sin medir el ruido entre semillas no se puede decir si es real. Exploratorio: no es evidencia sobre H1.1 ni H1.2.
+- Next: Ampliar la grilla de T de la familia (max hasta ~1-3, weight hasta ~1e-2) en las mismas unidades (E003) y revisar la cobertura antes de congelar el diseño.
+
+## 2026-12-04 NOTE E002 correction
+En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d⌉ es 3-22 %, no 5-22 %: kc2 baja 3 % (0.0803 → 0.0777); diabetes 8 %, wdbc 18 %, waveform 20 %, twonorm 22 %.
