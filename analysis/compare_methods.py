@@ -4,7 +4,8 @@ Reads one row per (unit, method, config) with the quantities of
 ``forest_decomposition.summarize`` and prints the configurations chosen on the
 development units, the tests on the evaluation units and the verdict of each rule.
 
-    uv run python analysis/compare_methods.py SUMMARY.csv
+    uv run python analysis/compare_methods.py SUMMARY.csv [...]
+    uv run python analysis/compare_methods.py --dev runs/E005/summary/*.csv   # development
     uv run python analysis/compare_methods.py --self-test   # dry run, synthetic units
 
 SUMMARY.csv columns: unit, split (dev | eval), method (rf | extratrees | dietterich |
@@ -14,6 +15,7 @@ MERGED are averaged into one before testing (03-data F06).
 
 import argparse
 import csv
+import math
 import sys
 from collections import defaultdict
 
@@ -28,6 +30,23 @@ GRID = 200
 N_BOOT = 10_000
 COMPETITORS = ("rf", "extratrees", "dietterich", "multinomial")
 MERGED = {"mfeat": ("mfeat-karhunen", "mfeat-morphological")}
+SYNTHETIC = ("twonorm", "threenorm", "ringnorm", "waveform")
+# The rules of m(d) (Shared setup). An RF config is one rule, the same in every dataset:
+# "mf=3" means sqrt(d) with d = 8 but 2*sqrt(d) with d = 2, so H1.1 chooses among rules.
+MF_RULES = {
+    "1": lambda d: 1,
+    "sqrt/4": lambda d: math.sqrt(d) / 4,
+    "sqrt/2": lambda d: math.sqrt(d) / 2,
+    "sqrt": lambda d: math.sqrt(d),
+    "2sqrt": lambda d: 2 * math.sqrt(d),
+    "d/8": lambda d: d / 8,
+    "d/4": lambda d: d / 4,
+    "3d/8": lambda d: 3 * d / 8,
+    "d/2": lambda d: d / 2,
+    "5d/8": lambda d: 5 * d / 8,
+    "3d/4": lambda d: 3 * d / 4,
+    "d": lambda d: d,
+}
 NUMERIC = ("V_M", "rho", "tree_brier", "forest_acc")
 
 
@@ -64,6 +83,30 @@ def index(rows):
     out = defaultdict(dict)
     for r in rows:
         out[r["unit"]][(r["method"], r["config"])] = r
+    return out
+
+
+def rule_value(rule, d):
+    return min(max(1, math.ceil(MF_RULES[rule](d))), d)
+
+
+def rf_by_rule(rows):
+    """RF rows relabeled by their m(d) rule; an ``mf=N`` row serves every rule giving N.
+
+    d is the largest ``max_features`` of the unit's RF rows (m(d) always contains d).
+    Other methods' rows pass unchanged: their configs mean the same in every dataset.
+    """
+    d_of = defaultdict(int)
+    for r in rows:
+        if r["method"] == "rf":
+            d_of[r["unit"]] = max(d_of[r["unit"]], int(r["config"].removeprefix("mf=")))
+    out = []
+    for r in rows:
+        if r["method"] != "rf":
+            out.append(r)
+            continue
+        mf, d = int(r["config"].removeprefix("mf=")), d_of[r["unit"]]
+        out.extend({**r, "config": rule} for rule in MF_RULES if rule_value(rule, d) == mf)
     return out
 
 
@@ -106,13 +149,16 @@ def holm(pvalues, alpha=ALPHA):
 
 
 def select_configs(dev):
-    """The same rule for RF and the family, on the development units.
+    """The same rule for RF and the family, on the 10 development datasets.
+
+    ``dev`` must have RF rows labeled by rule (``rf_by_rule``); synthetic units are left
+    out, as the design says ("en los 10 datasets dev").
 
     R_acc is the RF config with the best mean accuracy. For each method, the chosen config
     is the one that keeps accuracy within DELTA_ACC of R_acc in the most units, and among
     those, has the lowest median V_M / V_M(R_acc). Returns (R_acc, R*, G*).
     """
-    units = list(index(dev).values())
+    units = [u for name, u in index(dev).items() if name not in SYNTHETIC]
 
     def configs(method):
         return sorted({c for u in units for (m, c) in u if m == method})
@@ -256,8 +302,8 @@ def analyze(rows):
     rows = merge_units(rows)
     dev = [r for r in rows if r["split"] == "dev"]
     ev = [r for r in rows if r["split"] == "eval"]
-    r_acc, rf_star, fam_star = select_configs(dev)
-    h11, h12 = test_h11(ev, rf_star, fam_star), test_h12(ev)
+    r_acc, rf_star, fam_star = select_configs(rf_by_rule(dev))
+    h11, h12 = test_h11(rf_by_rule(ev), rf_star, fam_star), test_h12(ev)
     thresholds = holm({"H1.1": h11["p"], "H1.2": h12["p"]})
     return {
         "rf_acc": r_acc,
@@ -300,6 +346,40 @@ def report(out):
     )
 
 
+# ------------------------------------------------------------------ development
+
+
+def dev_report(rows):
+    """What the development run fixes and checks before freezing; descriptive, no test.
+
+    The configurations of H1.1 chosen on the 10 dev datasets, their r and a on each dev
+    unit, and per unit whether the family's rho range covers the competitors' (the grids
+    must cover the curves) and H1.2's Delta-rho.
+    """
+    dev = [r for r in merge_units(rows) if r["split"] == "dev"]
+    r_acc, rf_star, fam_star = select_configs(rf_by_rule(dev))
+    print(f"chosen on dev: most accurate RF {r_acc}; RF* {rf_star}; family* {fam_star}")
+    by_rule = index(rf_by_rule(dev))
+    print(
+        f"{'unit':<28} {'r':>7} {'a pp':>6}  {'family rho':>15}  {'others rho':>15}  "
+        f"{'delta rho':>9} {'overlap':>7}"
+    )
+    for name, unit in sorted(index(dev).items()):
+        g, r = by_rule[name][("family", fam_star)], by_rule[name][("rf", rf_star)]
+        rho = defaultdict(list)
+        for (m, _), row in unit.items():
+            rho["family" if m == "family" else "others"].append(row["rho"])
+        fronts = unit_fronts(unit)
+        d, frac = delta_rho(fronts["family"], [fronts[c] for c in COMPETITORS])
+        tag = " (synthetic)" if name in SYNTHETIC else ""
+        print(
+            f"{name + tag:<28} {g['V_M'] / r['V_M'] - 1:>+7.3f} "
+            f"{100 * (g['forest_acc'] - r['forest_acc']):>+6.2f}  "
+            f"{min(rho['family']):>7.4f}-{max(rho['family']):<7.4f}  "
+            f"{min(rho['others']):>7.4f}-{max(rho['others']):<7.4f}  {d:>+9.4f} {frac:>7.2f}"
+        )
+
+
 # ------------------------------------------------------------------ dry run
 
 
@@ -318,7 +398,10 @@ def fake_rows(rng, effect, acc_cost, unit_sd=0.0, n_dev=10, n_eval=23):
         fam_cost = acc_cost + rng.normal(0, unit_sd / 4)
         for method in COMPETITORS + ("family",):
             is_fam = method == "family"
-            for j in range(12):
+            labels = [f"c{j:02d}" for j in range(12)]
+            if method == "rf":  # max_features with d = 64: ten distinct values
+                labels = [f"mf={v}" for v in sorted({rule_value(r, 64) for r in MF_RULES})]
+            for j, label in enumerate(labels):
                 e = 0.15 + 0.02 * j + rng.normal(0, 0.002)
                 rho = max(0.05, 0.7 - 1.5 * (e - 0.15) + (fam_shift if is_fam else 0.0))
                 acc = base_acc - 0.01 * max(0, j - 8) - (fam_cost if is_fam else 0.0)
@@ -327,7 +410,7 @@ def fake_rows(rng, effect, acc_cost, unit_sd=0.0, n_dev=10, n_eval=23):
                         "unit": unit,
                         "split": split,
                         "method": method,
-                        "config": f"c{j:02d}",
+                        "config": label,
                         "V_M": base_var * rho / 0.5 * (1 + rng.normal(0, 0.01)),
                         "rho": rho + rng.normal(0, 0.002),
                         "tree_brier": e,
@@ -370,14 +453,21 @@ def self_test():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("summary", nargs="?", help="CSV of per-configuration summaries")
+    parser.add_argument("summary", nargs="*", help="CSVs of per-configuration summaries")
     parser.add_argument("--self-test", action="store_true", help="dry run on synthetic units")
+    parser.add_argument("--dev", action="store_true", help="development report only")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     if not args.summary:
         parser.error("give SUMMARY.csv or --self-test")
-    report(analyze(read_rows(args.summary)))
+    rows = []
+    for path in args.summary:
+        rows.extend(read_rows(path))
+    if args.dev:
+        dev_report(rows)
+    else:
+        report(analyze(rows))
     return 0
 
 
