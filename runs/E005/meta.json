@@ -1,0 +1,25 @@
+{
+  "id": "E005",
+  "title": "Piloto completo en desarrollo con la grilla de 0020",
+  "hypothesis": null,
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-04T22:46:55",
+  "commit": "c475002",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/mechanism_dev.json",
+  "config_sha256": "600f27c0822e9ad9997ec6611cf6bbeb094a080bb7e7425881a320bff4376bbb",
+  "seeds": "L_k: 0-19; bosque: 1000-1019; sint\u00e9ticos: semillas < 10 000",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_dev.json runs/E005 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm  (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm  (proceso B)",
+  "allow_test_reason": null,
+  "closed": "2026-12-05T22:11:23",
+  "status": "completed",
+  "verdict": null
+}

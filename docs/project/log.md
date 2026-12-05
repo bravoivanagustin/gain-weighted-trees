@@ -85,3 +85,17 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: Ruido de una corrida (desvío robusto por config, A=E002+E003 vs B=E004): rho 3-16 % relativo (twonorm 15, wdbc 16; resto <= 4), V_M 2-11 %, acc 0.14-0.44 pp, Brier del árbol <= 0.004. Delta-rho de H1.2 (familia - frontera) positivo en las 5 unidades en A y en B (0.0008-0.0099). Por competidor: familia debajo de RF en casi todas (A y B), encima de ExtraTrees en twonorm/waveform/wdbc y debajo en diabetes, ~0 contra Multinomial. V_M mínima con acc >= mejor RF - 0.5 pp: familia -13 a -28 % (A) y -3 a -53 % (B) en las 5 unidades; ExtraTrees y Multinomial en rangos parecidos. Salidas: runs/E004/seed_noise.txt, vm_at_rf_acc.txt.
 - Interpretation: El ruido es chico frente a las diferencias familia-RF y el signo de Delta-rho se repite en las dos réplicas: la familia queda debajo de RF y apenas encima de la frontera de los competidores (sobre todo por ExtraTrees). La comparación a accuracy de RF es inestable porque elige el mejor RF por accuracy en test, que tiene ruido de ~0.3 pp.
 - Next: Proponer la grilla nueva de la familia (T 0.1-2 max, 0.003-0.03 weight) para 04-design.md; el usuario decide.
+
+## 2026-12-05 E005 — Piloto completo en desarrollo con la grilla de 0020
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: c475002
+- Config: experiments/configs/mechanism_dev.json (sha256 600f27c0822e)
+- Seeds: L_k: 0-19; bosque: 1000-1019; sintéticos: semillas < 10 000
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_dev.json runs/E005 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm  (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm  (proceso B)`
+- Outputs: runs/E005/
+- Status: completed
+- Result: 14 unidades (10 dev + 4 sintéticos), 5 métodos, grilla de 0020, sin errores (~24 h con 2 procesos). Selección de H1.1 en los 10 dev (regla del diseño, RF por regla de m(d)): R_acc = d/8 (acc media 83.93 %), R* = sqrt/2 (10/10 dentro de δ, mediana V_M/V_M(R_acc) 0.992), G* = max T=0.1 (10/10, 0.991). Las T altas bajan la mediana de V_M a 0.88-0.91 pero quedan dentro de δ en solo 4-7 de 10. En dev, G* contra R*: r entre -0.15 y +0.11 (7 de 14 unidades negativas), a entre -0.57 y +0.46 pp. Cobertura: el ρ̄ mínimo de la familia llega al de los competidores en las 14 unidades. Delta-rho (familia - frontera) entre -0.0008 y +0.0119, positivo o ~0 en todas. Salidas: runs/E005/dev_report.txt, selection_scores.txt, figures/.
+- Interpretation: La grilla cubre las curvas. Con la regla de selección (una configuración para todos los datasets, primero no perder más de δ en la mayor cantidad), la familia elegida es casi RF y la diferencia de varianza con R* es ~0 en desarrollo: las reducciones de varianza de la familia vienen con pérdidas de accuracy mayores que δ en algunos datasets. El código de análisis tenía un error (RF por max_features absoluto) que el dry run no veía; corregido antes de mirar este resultado.
+- Next: Que el usuario revise el diseño con este resultado y decida si congela; no cambiar la regla de selección por lo que dio en desarrollo sin una decisión explícita.
