@@ -59,7 +59,7 @@ FAMILY = (  # 0020: the range where the family spans the competitors' rho (E003,
     + [("max", t, 0.9) for t in (0.3, 1.0)]
     + [("weight", t, None) for t in (0.001, 0.003, 0.01, 0.03)]
 )
-METHODS = ("rf", "extratrees", "dietterich", "multinomial", "family")
+METHODS = ("rf", "extratrees", "dietterich", "multinomial", "family", "local_maxima")
 SUMMARY_FIELDS = (
     "unit",
     "split",
@@ -104,9 +104,18 @@ def configurations(method, d, family=None):
         return [(f"k={k}", {"max_features": sqrt_d, "k": k}) for k in DIETTERICH_K]
     if method == "multinomial":
         return [(f"b={b}", {"max_features": sqrt_d, "b": b}) for b in MULTINOMIAL_B]
-    if method == "family":
+    if method in ("family", "local_maxima"):  # Q3: the same grid, local maxima only (0021)
         return [
-            (f"{s}:T={t}:top_p={p}", {"max_features": sqrt_d, "scale": s, "T": t, "top_p": p})
+            (
+                f"{s}:T={t}:top_p={p}",
+                {
+                    "max_features": sqrt_d,
+                    "scale": s,
+                    "T": t,
+                    "top_p": p,
+                    "local_maxima": method == "local_maxima",
+                },
+            )
             for s, t, p in (FAMILY if family is None else family)
         ]
     raise ValueError(f"unknown method {method!r}")
@@ -200,9 +209,12 @@ def fit_forest(method, params, X, y, seed, M):
         selector = DietterichSelector(k=params["k"])
     elif method == "multinomial":
         selector = MultinomialSelector(b1=params["b"], b2=params["b"])
-    elif method == "family":
+    elif method in ("family", "local_maxima"):
         selector = GainWeightedSelector(
-            temperature=params["T"], top_p=params["top_p"], scale=params["scale"]
+            temperature=params["T"],
+            top_p=params["top_p"],
+            scale=params["scale"],
+            local_maxima=params.get("local_maxima", False),
         )
     forest = RandomForestClassifier(
         n_estimators=M,

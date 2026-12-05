@@ -31,6 +31,7 @@ STYLE = {
     "extratrees": ("#1baf7a", "^", "ExtraTrees"),
     "dietterich": ("#eda100", "D", "Dietterich top-k"),
     "multinomial": ("#6250d6", "v", "Multinomial RF"),
+    "local_maxima": ("#e87ba4", "P", "familia, máximos locales (Q3)"),
 }
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 
@@ -87,7 +88,7 @@ def plot_unit(rows, out):
             linewidth=2,
             label=label,
         )
-        if method == "family":
+        if method in ("family", "local_maxima"):
             for r in pts:
                 tag = temperature_tag(r["config"])
                 if tag:
