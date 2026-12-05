@@ -122,6 +122,17 @@ Dos etapas, como R4 (§"Method" en `02-literature.md`; código oficial `github.c
 
 ---
 
+### 4.4 `GainWeightedSelector(..., local_maxima=False)` — variante de máximos locales (Q3, [0021](../../docs/decisions/0021-maximos-locales.md))
+
+Agregado el 2026-12-05, después de cerrar la fase 2. Con `local_maxima=True`, antes del paso 1 de §4.1 se descartan los candidatos que no son máximos locales de la ganancia dentro de su atributo:
+
+- Dentro de un atributo, los candidatos en orden canónico (umbral ascendente) forman una secuencia; los vecinos con la misma `weighted_child_impurity` forman una meseta.
+- Una meseta es máximo local si su clave es estrictamente menor que la de las mesetas vecinas del mismo atributo; el borde del atributo cuenta como vecino peor. De cada meseta máxima queda su primer candidato (el menor umbral).
+- Los vecinos incluyen los candidatos de ganancia nula; después se aplica la regla de ganancia positiva (§2).
+- El mejor corte del nodo siempre sobrevive: T = 0 sigue siendo `BestSplitSelector`, y `g_max` del puntaje `scale="max"` no cambia.
+- `local_maxima` tiene que ser `bool` (`validate`). Con `False` el selector es exactamente el de §4.1.
+- Tests: `tests/test_local_maxima.py` (máscara a mano con picos, mesetas y bordes; atributos separados; distribución exacta; top-p después del filtro; el mejor corte sobrevive, con hypothesis; T = 0 da el árbol de `BestSplitSelector`).
+
 ## 5. Diagnóstico por nodo (0009)
 
 El árbol registra, para cada nodo, dos arrays `intp` nuevos en `Tree`:

@@ -134,3 +134,14 @@ def test_a_replicate_uses_other_training_sets_and_forest_seeds(tmp_path, monkeyp
     )
     mechanism.run_configuration(unit, "rf", {"max_features": 1}, 2)
     assert seeds == [1020, 1021]
+
+
+def test_local_maxima_method_is_the_family_grid_with_the_flag():
+    fam = mechanism.configurations("family", 9)
+    lm = mechanism.configurations("local_maxima", 9)
+    assert [label for label, _ in fam] == [label for label, _ in lm]
+    assert all(p["local_maxima"] for _, p in lm) and not any(p["local_maxima"] for _, p in fam)
+    X = np.random.default_rng(0).normal(size=(60, 3)).astype(np.float32)
+    y = (X[:, 0] > 0).astype(np.intp)
+    proba, *_ = mechanism.fit_forest("local_maxima", lm[0][1], X, y, 0, 3)
+    assert proba(X).shape == (3, 60, 2)

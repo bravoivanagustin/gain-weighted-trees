@@ -181,7 +181,10 @@ def test_subnormal_temperature_does_not_warn():
 
 def test_repr():
     sel = GainWeightedSelector(temperature=0.5, top_p=0.9)
-    assert repr(sel) == "GainWeightedSelector(temperature=0.5, top_k=None, top_p=0.9, scale='max')"
+    assert (
+        repr(sel)
+        == "GainWeightedSelector(temperature=0.5, top_k=None, top_p=0.9, scale='max', local_maxima=False)"
+    )
 
 
 # Gains with exact zeros, rounding noise, ties and a wide range of magnitudes.

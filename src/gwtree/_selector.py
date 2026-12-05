@@ -85,6 +85,33 @@ def _by_rank(candidates: CandidateSplits, indices: np.ndarray) -> np.ndarray:
     return indices[np.argsort(candidates.weighted_child_impurity[indices], kind="stable")]
 
 
+def _local_maxima(candidates: CandidateSplits) -> np.ndarray:
+    """Mask of the local maxima of the gain within each feature (decision 0021).
+
+    Within a feature, candidates are in ascending threshold order. Neighbors with the same
+    key (``weighted_child_impurity``, lower = more gain) form a plateau; a plateau is a
+    local maximum if its key is strictly lower than its neighbor plateaus in the same
+    feature (a feature's edge counts as a worse neighbor). Each such plateau keeps only its
+    first candidate, the smallest threshold.
+    """
+    m = len(candidates)
+    mask = np.zeros(m, dtype=bool)
+    if m == 0:
+        return mask
+    key, feature = candidates.weighted_child_impurity, candidates.feature
+    new_run = np.ones(m, dtype=bool)
+    new_run[1:] = (feature[1:] != feature[:-1]) | (key[1:] != key[:-1])
+    start = np.flatnonzero(new_run)
+    value, run_feature = key[start], feature[start]
+    left = np.full(len(start), np.inf)
+    right = np.full(len(start), np.inf)
+    same_prev = run_feature[1:] == run_feature[:-1]
+    left[1:][same_prev] = value[:-1][same_prev]
+    right[:-1][same_prev] = value[1:][same_prev]
+    mask[start[(value < left) & (value < right)]] = True
+    return mask
+
+
 class _SamplingSelector:
     """Rules shared by the random selectors (spec 02, §2).
 
@@ -134,13 +161,18 @@ class GainWeightedSelector(_SamplingSelector):
 
     ``temperature`` has no default on purpose: with ``scale="max"`` scores lie in (0, 1], so
     ``temperature=1`` is close to uniform when there are many splits.
+
+    ``local_maxima=True`` (Q3, decision 0021) first drops the splits that are not local
+    maxima of the gain within their feature. The node's best split always survives, so
+    ``temperature == 0`` is still CART and ``max(g)`` does not change.
     """
 
-    def __init__(self, temperature, top_k=None, top_p=None, scale="max"):
+    def __init__(self, temperature, top_k=None, top_p=None, scale="max", local_maxima=False):
         self.temperature = temperature
         self.top_k = top_k
         self.top_p = top_p
         self.scale = scale
+        self.local_maxima = local_maxima
 
     def validate(self):
         """Raise ``ValueError`` if a parameter is invalid. ``fit`` calls it once (spec 02, §2)."""
@@ -154,12 +186,17 @@ class GainWeightedSelector(_SamplingSelector):
             raise ValueError(f"top_p must be None or a real in (0, 1], got {p!r}.")
         if self.scale not in ("max", "weight"):
             raise ValueError(f"scale must be 'max' or 'weight', got {self.scale!r}.")
+        if not isinstance(self.local_maxima, bool):
+            raise ValueError(f"local_maxima must be a bool, got {self.local_maxima!r}.")
 
     def _is_greedy(self):
         return self.temperature == 0
 
     def _distribution(self, candidates: CandidateSplits) -> np.ndarray:
-        positive = np.flatnonzero(candidates.gain > ZERO_GAIN)
+        keep = candidates.gain > ZERO_GAIN
+        if self.local_maxima:
+            keep &= _local_maxima(candidates)
+        positive = np.flatnonzero(keep)
         gain = candidates.gain[positive]
         score = gain / gain.max() if self.scale == "max" else candidates.weight_fraction * gain
         # A tiny temperature sends the logits to -inf, whose exp is the wanted 0.
@@ -184,7 +221,7 @@ class GainWeightedSelector(_SamplingSelector):
     def __repr__(self):
         return (
             f"GainWeightedSelector(temperature={self.temperature!r}, top_k={self.top_k!r}, "
-            f"top_p={self.top_p!r}, scale={self.scale!r})"
+            f"top_p={self.top_p!r}, scale={self.scale!r}, local_maxima={self.local_maxima!r})"
         )
 
 
