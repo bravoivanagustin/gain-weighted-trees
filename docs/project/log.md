@@ -113,3 +113,16 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: 14 dev units, 12 configs each, same seeds as E005; 0 errors. Local maxima vs flat family, Delta-rho at equal tree error (H1.2 measure): LM below flat in 7/14 units, HL -0.00024 (relative -0.6%), within seed noise (E004 rho abs SD 0.001-0.005) except ringnorm (-12.8%), threenorm (-10.2%), kc2 (-11.1%, overlap 0.57) below and wdbc (+7.3%) above. Paired config-by-config: median acc +0.01 pp, V_M +1.9%. Ringnorm: best acc 0.9414 vs 0.9288 flat (+1.3 pp; RF 0.9525, ExtraTrees 0.9588) and accuracy at high T falls much less (T=2: 0.909 vs 0.837). Output analysis/local_maxima_vs_flat.py -> runs/E006/lm_vs_flat.txt.
 - Interpretation: Exploratory. On real dev datasets the local maxima filter mostly moves along the same rho-error curve as the flat draw (slightly higher rho and lower tree error at the same T); no consistent shift of the front. A clear gain appears only on ringnorm/threenorm, where many near-duplicate thresholds of weak features dominate the flat draw at high T.
 - Next: Decide with the user whether H3.1 stays in the confirmatory design (metric LM-flat Delta-rho at equal tree error, top-p control) given the small expected effect; then freeze.
+
+## 2026-12-06 E007 — Top-p matched to local maxima candidate count (Q3 control calibration)
+- Hypothesis: H3.1
+- Kind: exploratory (split is dev, not test; 04-design.md not frozen; H3.1 not marked confirmatory in 04-design.md; no design-v* git tag)
+- Split: dev
+- Commit: 795e3d1
+- Seeds: 0
+- Command: `cd experiments && uv run python calibrate_top_p.py --units diabetes first-order-theorem-proving kc2 mfeat-fourier mfeat-zernike pc4 pendigits phoneme segment wdbc twonorm threenorm ringnorm waveform --out ../runs/E007`
+- Outputs: runs/E007/
+- Status: completed
+- Result: 14 dev units, L_0, 10 trees per T, max scale. Local maxima keep 17-41% of the candidates per node (median over nodes). Top-p of the flat draw holding the same number of candidates, median over nodes then over units: T=0.3 0.654 (units 0.527-0.745), T=1 0.394 (0.297-0.510), T=2 0.354 (0.246-0.461). Only candidates and gains were inspected, no errors or rho.
+- Interpretation: Calibration, not a test. A fixed top-p per T is a reasonable match across datasets; rounded values 0.65, 0.4, 0.35 define the top-p control of H3.1.
+- Next: Write H3.1 plan block with control configs (max, T, top_p) = (0.3, 0.65), (1, 0.4), (2, 0.35); add the control method to the runner.

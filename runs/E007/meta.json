@@ -1,0 +1,25 @@
+{
+  "id": "E007",
+  "title": "Top-p matched to local maxima candidate count (Q3 control calibration)",
+  "hypothesis": "H3.1",
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "H3.1 not marked confirmatory in 04-design.md",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-06T17:16:48",
+  "commit": "795e3d1",
+  "dirty": false,
+  "design_tag": null,
+  "config": null,
+  "config_sha256": null,
+  "seeds": "0",
+  "command": "cd experiments && uv run python calibrate_top_p.py --units diabetes first-order-theorem-proving kc2 mfeat-fourier mfeat-zernike pc4 pendigits phoneme segment wdbc twonorm threenorm ringnorm waveform --out ../runs/E007",
+  "allow_test_reason": null,
+  "closed": "2026-12-06T17:18:16",
+  "status": "completed",
+  "verdict": null
+}
