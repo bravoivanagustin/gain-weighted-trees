@@ -1,8 +1,8 @@
 ---
 doc: design
 status: active
-version: "0.2"
-updated: 2026-12-04
+version: "0.3"
+updated: 2026-12-06
 ---
 
 # Experimental design
@@ -54,10 +54,11 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   | Multinomial RF (R4) | `gwtree`, bootstrap, `max_features = ⌈√d⌉`, `MultinomialSelector(b1 = b2 = b)` | b ∈ {0.3, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300} |
   | Familia (nuestra) | `gwtree`, bootstrap, `max_features = ⌈√d⌉`, `GainWeightedSelector` | `scale="max"`: T ∈ {0.03, 0.1, 0.3, 0.5, 1, 2}, más T ∈ {0.3, 1} con `top_p = 0.9`; `scale="weight"`: T ∈ {0.001, 0.003, 0.01, 0.03} (0020) |
 
+  - H3.1 agrega dos métodos sobre la base de la familia: la variante de máximos locales (la misma grilla, `local_maxima=True`; 0021) y el control de top-p (3 configuraciones; 0022). No entran en H1.1 ni en H1.2.
   - m(d) son los valores distintos de {1, ⌈√d/4⌉, ⌈√d/2⌉, ⌈√d⌉, ⌈2√d⌉, ⌈d/8⌉, ⌈d/4⌉, ⌈3d/8⌉, ⌈d/2⌉, ⌈5d/8⌉, ⌈3d/4⌉, d}, recortados a [1, d]. Con d chico quedan menos de 12: es todo el espacio de la perilla.
   - La grilla de T de la familia sale de los pilotos de desarrollo E002–E004 (0020): con la grilla anterior, tomada de E001, la familia era casi igual a RF; con esta recorre el rango de ρ̄ de los competidores. Top-p va solo con T ≥ 0.3: con T baja el mejor corte ya acumula casi toda la probabilidad y top-p no cambia nada (en E002 sus puntos caían sobre los de `top_p = None`).
   - Las bases de Dietterich y Multinomial RF no son las originales (Dietterich no usaba bootstrap; Multinomial RF no usa `max_features`). Se ponen sobre la misma base que la familia para comparar selectores y no implementaciones (0016).
-- **Compute:** VM aarch64 de 2 núcleos, NumPy puro. Hasta 96 000 árboles de `gwtree` por dataset (≤ 48 configuraciones × K = 20 × M = 100), más ExtraTrees de sklearn. Estimado con los tiempos del 2026-12-03 (~0.1 s por árbol con m ≈ 1700 filas y `max_features = ⌈√d⌉`; más con `max_features` grande): ~3 h por dataset y por núcleo. Son ~30 h con 2 núcleos para los 19 apartados (los sintéticos, con m = 300, son baratos) y ~15 h para los 10 de desarrollo. Esto responde la pregunta abierta 7.
+- **Compute:** VM aarch64 de 2 núcleos, NumPy puro. Hasta 126 000 árboles de `gwtree` por dataset (≤ 63 configuraciones × K = 20 × M = 100: 48 de Q1 y 15 de H3.1), más ExtraTrees de sklearn. Estimado con los tiempos del 2026-12-03 (~0.1 s por árbol con m ≈ 1700 filas y `max_features = ⌈√d⌉`; más con `max_features` grande): ~3 h por dataset y por núcleo. Son ~30 h con 2 núcleos para los 19 apartados (~40 h con H3.1) (los sintéticos, con m = 300, son baratos) y ~15 h para los 10 de desarrollo. Esto responde la pregunta abierta 7.
 - **Tuning budget:** hasta 12 configuraciones por método, las de la tabla, iguales en todos los datasets. Nada se ajusta por dataset. Para H1.1 se elige **una** configuración de la familia y **una** de RF en los 10 datasets de desarrollo, con la misma regla para las dos, y se aplican sin cambios a los apartados.
 - **Inference settings:** `predict_proba` de cada árbol sobre el test; el bosque promedia probabilidades, como sklearn.
 - **Randomness:**
@@ -83,6 +84,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - `analysis/forest_decomposition.py --self-test` genera probabilidades sintéticas con la estructura de una corrida (K = 20 bosques × M = 100 árboles × test × clases). Verifica las dos identidades de la Notación y que ρ̄ ordena bien un régimen dominado por L (ρ̄ = 0.96) y otro dominado por la semilla (ρ̄ = 0.03).
   - `analysis/compare_methods.py --self-test` arma 10 unidades de desarrollo y 23 de evaluación (con el par mfeat) en cuatro escenarios: efecto claro, sin efecto, varianza menor con accuracy perdida, y efecto chico y ruidoso. Emite el veredicto esperado en los cuatro (supported/supported, refuted/refuted, refuted/supported, inconclusive/inconclusive).
   - El dry run encontró un error en la regla de selección de H1.1, que se corrigió (ver Conditions de H1.1).
+  - 2026-12-06, H3.1 (0022): cuatro escenarios más: la variante abajo con el control igual al sorteo plano (supported), la variante arriba (refuted), la variante abajo pero el control más abajo todavía (refuted) y sin diferencia (inconclusive). El dry run mostró que unir el control con el sorteo plano en un solo frente tapaba el control, y se cambió antes de fijar la regla.
   - 2026-12-04, con las reglas sin mínimos efectos (0019): cinco escenarios (se agrega "más ρ y más varianza"). Sin diferencia, H1.1 da inconclusive (ya no refuted); un efecto chico y real da supported o inconclusive, nunca refuted.
 
 ## Hypotheses
@@ -152,17 +154,41 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - (c) Elección de datasets: igual que H1.1.
 - Analysis code: `analysis/forest_decomposition.py` y `analysis/compare_methods.py`.
 
-### H3.1 — [not in this design] — depende de Q1
-Q3 solo se trabaja si H1.1 o H1.2 se refutan o quedan inconclusas (01-questions.md), y la variante de máximos locales no está implementada. Si hace falta, entra con una revisión de este diseño, antes de mirar los apartados para H3.1.
+### H3.1 — Con el mismo ρ, la variante de máximos locales da árboles con menos error que el sorteo plano
+Pregunta secundaria; entra confirmatoria por decisión del usuario (0022).
+- Status: confirmatory
+- Data: las mismas 22 unidades de evaluación que H1.1 y H1.2. En desarrollo, los pilotos E006 (variante) y E007 (calibración del control) fijaron el control. E008 revisa en desarrollo que el rango de ρ̄ del control se solape con el de la variante.
+- Conditions: tres métodos, todos con `GainWeightedSelector` sobre la base de la familia:
+  - **variante**: la grilla de la familia con `local_maxima=True` (0021);
+  - **sorteo plano**: la familia de H1.2, sin cambios;
+  - **control de top-p**: el sorteo plano con `scale="max"` y (T, top_p) ∈ {(0.3, 0.65), (1, 0.4), (2, 0.35)}. Es el top-p que deja tantos candidatos como el filtro de máximos locales (E007, 0022).
+- Baselines: el sorteo plano. El control de top-p responde a la explicación alternativa, no es un baseline.
+- Metric: Δρ por unidad, la variante menos el sorteo plano, con la misma construcción que H1.2: frentes de Pareto en el plano (error de Brier de cada árbol, ρ̄), diferencia media sobre el rango compartido y regla del 10 % de solapamiento. Que el frente de la variante quede más abajo en ρ̄ con el mismo error equivale a que tenga menos error con el mismo ρ̄.
+- Secondary metrics: Δρ de la variante contra cada competidor de H1.2 (descriptivo); la accuracy y la V_M pareadas, configuración por configuración, entre la variante y el sorteo plano; la fracción de candidatos que deja el filtro.
+- Evaluation scheme: el protocolo de medición de H1.1. La unidad de remuestreo es el dataset.
+- Repetitions: K = 20 bosques de M = 100 árboles por configuración, con las mismas semillas que los otros métodos.
+- Test: Wilcoxon de rangos con signo, unilateral (Δρ < 0), sobre las unidades con solapamiento. Hodges–Lehmann con IC bootstrap al 95 % (10 000 remuestreos, semilla 0). `analysis/compare_methods.py`.
+- Minimum effect of interest: ninguno (0019): se pre-registra solo la dirección y se reporta el tamaño con su IC. Referencia para leerlo: en desarrollo, el Hodges–Lehmann de Δρ fue −0.00024 (−0.6 % de ρ̄; E006), y el ruido de semilla de ρ̄ en una corrida es 0.001–0.005 (E004).
+- Decision rule: supported, refuted o inconclusive, según estas condiciones:
+  - **Supported** si se cumplen las dos condiciones:
+    1. el Wilcoxon da p < 0.05;
+    2. al menos 16 de las 22 unidades tienen solapamiento.
+  - **Refuted** si se cumple cualquiera de estas dos condiciones:
+    1. el límite inferior del IC de Δρ es > 0: la variante queda arriba del sorteo plano;
+    2. el Hodges–Lehmann de Δρ de la variante contra el control de top-p, sobre el rango que comparten, es ≥ 0: un recorte equivalente logra lo mismo o más, y la variante no aporta nada propio.
+  - **Inconclusive** en cualquier otro caso, incluido que menos de 16 unidades tengan solapamiento.
+  - Se reportan siempre, sin entrar en la regla: el Hodges–Lehmann de Δρ con su IC, en cuántas unidades Δρ < 0, y el Hodges–Lehmann contra el control con cuántas unidades entraron.
+- Competing explanation control: la explicación alternativa de 01-questions.md es que la variante sea solo un recorte más fuerte de la cola. Se controla con el top-p calibrado: deja la misma cantidad de candidatos sin elegirlos por ser máximos locales. Entra en la regla como segunda condición de Refuted.
+- Analysis code: `analysis/forest_decomposition.py` y `analysis/compare_methods.py` (`test_h31`, `verdict_h31`); la calibración del control es `experiments/calibrate_top_p.py`.
 
 ## Multiple comparisons
-Hay dos tests confirmatorios, los Wilcoxon de H1.1 (r) y de H1.2 (Δρ). Responden a la misma pregunta Q1, así que forman una familia y se corrigen con Holm a α = 0.05: el p menor se compara con 0.025 y el otro con 0.05. Los intervalos de confianza son al 95 % sin ajustar y se usan solo en las condiciones de las reglas que no son el test. Las comparaciones contra cada competidor por separado (secundarias de H1.2) son descriptivas y no se corrigen.
+Hay tres tests confirmatorios: los Wilcoxon de H1.1 (r), de H1.2 (Δρ) y de H3.1 (Δρ de la variante). Responden a la misma pregunta Q1, así que forman una familia y se corrigen con Holm a α = 0.05: el p menor se compara con 0.025 y el otro con 0.05. H3.1 responde a otra pregunta (Q3) y forma su propia familia de un test, con α = 0.05 (0022). Los intervalos de confianza son al 95 % sin ajustar y se usan solo en las condiciones de las reglas que no son el test. Las comparaciones contra cada competidor por separado (secundarias de H1.2) son descriptivas y no se corrigen.
 
 ## Planned exploratory analyses
 - Todo lo anterior también en los 10 datasets de desarrollo, reportado aparte (control (c)).
 - RF con `min_samples_leaf` igualado en tamaño (control (b) de H1.1).
 - Descomposición 0-1 de Kohavi–Wolpert (R21) para comparar con la literatura; no entra en las reglas.
-- Candidatos por nodo (`tree_.n_candidates`) por dataset, contra la cantidad de umbrales de F02, para ver dónde importa Q3.
+- Candidatos por nodo (`tree_.n_candidates`) por dataset, contra la cantidad de umbrales de F02, para ver dónde importa Q3. Con H3.1: si el efecto de la variante crece con la cantidad de atributos de ruido (en desarrollo solo apareció en ringnorm y threenorm; E006).
 - Sensibilidad: mfeat sin promediar (23 unidades); M = 500 en un subconjunto de desarrollo para controlar que ρ̄ y σ² no dependen de M.
 - La idea de T creciente con la profundidad (crónica, 2026-12-02), solo si la escala `weight` sale bien.
 
