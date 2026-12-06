@@ -126,3 +126,17 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: 14 dev units, L_0, 10 trees per T, max scale. Local maxima keep 17-41% of the candidates per node (median over nodes). Top-p of the flat draw holding the same number of candidates, median over nodes then over units: T=0.3 0.654 (units 0.527-0.745), T=1 0.394 (0.297-0.510), T=2 0.354 (0.246-0.461). Only candidates and gains were inspected, no errors or rho.
 - Interpretation: Calibration, not a test. A fixed top-p per T is a reasonable match across datasets; rounded values 0.65, 0.4, 0.35 define the top-p control of H3.1.
 - Next: Write H3.1 plan block with control configs (max, T, top_p) = (0.3, 0.65), (1, 0.4), (2, 0.35); add the control method to the runner.
+
+## 2026-12-06 E008 — Top-p control on dev units (H3.1 coverage check)
+- Hypothesis: H3.1
+- Kind: exploratory (split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: 8f9356f
+- Config: experiments/configs/mechanism_dev_topp.json (sha256 926fd472ebdd)
+- Seeds: 0-19
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_dev_topp.json runs/E008 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm (proceso B)`
+- Outputs: runs/E008/
+- Status: completed
+- Result: 14 dev units x 3 top-p control configs, 0 errors. Coverage: the control's rho range is narrow (e.g. pendigits 0.0071-0.0089 vs local maxima 0.0053-0.0140); shared range with the local maxima front is 8-27% of its error range, >= 10% in 12/14 units (kc2: the three points collapse to one, no overlap; twonorm 8%). H3.1 machinery run descriptively on dev (E005+E006+E008): LM-flat HL -0.00024 [-0.00144, +0.00035], 7/14 wins, p=0.27; LM-control HL +0.00028 over 12 units (ringnorm -0.00114, threenorm -0.00005, pc4 -0.00381; most real units slightly positive). Applied literally to dev, the rule would read refuted (control condition).
+- Interpretation: Exploratory. The control covers the high-T zone where truncation matters and meets the 10% overlap rule in most units, so it is usable as designed. On dev data the local maxima filter is matched by a plain top-p truncation on real datasets; only ringnorm/threenorm show an advantage over the matched control.
+- Next: Keep the control as planned (no grid change after seeing this); user reviews rules and freezes the design.

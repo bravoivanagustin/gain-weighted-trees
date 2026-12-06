@@ -157,7 +157,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
 ### H3.1 — Con el mismo ρ, la variante de máximos locales da árboles con menos error que el sorteo plano
 Pregunta secundaria; entra confirmatoria por decisión del usuario (0022).
 - Status: confirmatory
-- Data: las mismas 22 unidades de evaluación que H1.1 y H1.2. En desarrollo, los pilotos E006 (variante) y E007 (calibración del control) fijaron el control. E008 revisa en desarrollo que el rango de ρ̄ del control se solape con el de la variante.
+- Data: las mismas 22 unidades de evaluación que H1.1 y H1.2. En desarrollo, los pilotos E006 (variante) y E007 (calibración del control) fijaron el control. En desarrollo (E008), el rango de ρ̄ del control es angosto, pero se solapa con el de la variante en más del 10 % en 12 de las 14 unidades.
 - Conditions: tres métodos, todos con `GainWeightedSelector` sobre la base de la familia:
   - **variante**: la grilla de la familia con `local_maxima=True` (0021);
   - **sorteo plano**: la familia de H1.2, sin cambios;

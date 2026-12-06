@@ -1,0 +1,24 @@
+{
+  "id": "E008",
+  "title": "Top-p control on dev units (H3.1 coverage check)",
+  "hypothesis": "H3.1",
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-06T17:22:17",
+  "commit": "8f9356f",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/mechanism_dev_topp.json",
+  "config_sha256": "926fd472ebdd68deece279b843e4471e90a60eb89650b4a40a1a544ee5532a7d",
+  "seeds": "0-19",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_dev_topp.json runs/E008 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm (proceso B)",
+  "allow_test_reason": null,
+  "closed": "2026-12-06T18:46:54",
+  "status": "completed",
+  "verdict": null
+}
