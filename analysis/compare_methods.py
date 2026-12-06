@@ -1,4 +1,4 @@
-"""Tests and verdicts of H1.1 and H1.2 (docs/project/04-design.md).
+"""Tests and verdicts of H1.1, H1.2 and H3.1 (docs/project/04-design.md).
 
 Reads one row per (unit, method, config) with the quantities of
 ``forest_decomposition.summarize`` and prints the configurations chosen on the
@@ -9,7 +9,7 @@ development units, the tests on the evaluation units and the verdict of each rul
     uv run python analysis/compare_methods.py --self-test   # dry run, synthetic units
 
 SUMMARY.csv columns: unit, split (dev | eval), method (rf | extratrees | dietterich |
-multinomial | family), config, V_M, rho, tree_brier, forest_acc. Units listed in
+multinomial | family | local_maxima | top_p_control), config, V_M, rho, tree_brier, forest_acc. Units listed in
 MERGED are averaged into one before testing (03-data F06).
 """
 
@@ -295,6 +295,51 @@ def verdict_h12(res, significant):
     return "inconclusive"
 
 
+# ------------------------------------------------------------------ H3.1
+
+
+def test_h31(ev):
+    """Local maxima front against the flat family's (test) and against the front of the
+    top-p control, the flat draw truncated to as many candidates (competing explanation,
+    0022), over the range they share."""
+    deltas, ctrl, no_overlap = [], [], []
+    for name, unit in index(ev).items():
+        by_method = defaultdict(list)
+        for (method, _), row in unit.items():
+            by_method[method].append((row["tree_brier"], row["rho"]))
+        lm = pareto_front(by_method["local_maxima"])
+        flat = pareto_front(by_method["family"])
+        control = pareto_front(by_method["top_p_control"])
+        d, frac = delta_rho(lm, [flat])
+        if np.isnan(d) or frac < MIN_OVERLAP_FRACTION:
+            no_overlap.append(name)
+        else:
+            deltas.append(d)
+        dc, fc = delta_rho(lm, [control])
+        if not np.isnan(dc) and fc >= MIN_OVERLAP_FRACTION:
+            ctrl.append(dc)
+    deltas = np.array(deltas)
+    return {
+        "n_overlap": len(deltas),
+        "no_overlap": no_overlap,
+        "p": one_sided_wilcoxon(deltas) if len(deltas) else 1.0,
+        "delta": hl_ci(deltas) if len(deltas) else (np.nan, np.nan, np.nan),
+        "wins": int(np.sum(deltas < 0)),
+        "control": hodges_lehmann(ctrl) if ctrl else float("nan"),
+        "n_control": len(ctrl),
+    }
+
+
+def verdict_h31(res, significant):
+    """Same structure as H1.2: direction only; the control can refute (0022)."""
+    _, lo, _ = res["delta"]
+    if res["n_overlap"] and (lo > 0 or res["control"] >= 0):
+        return "refuted"
+    if res["n_overlap"] >= MIN_OVERLAP_UNITS and significant:
+        return "supported"
+    return "inconclusive"
+
+
 # ------------------------------------------------------------------ report
 
 
@@ -305,7 +350,7 @@ def analyze(rows):
     r_acc, rf_star, fam_star = select_configs(rf_by_rule(dev))
     h11, h12 = test_h11(rf_by_rule(ev), rf_star, fam_star), test_h12(ev)
     thresholds = holm({"H1.1": h11["p"], "H1.2": h12["p"]})
-    return {
+    out = {
         "rf_acc": r_acc,
         "rf_star": rf_star,
         "family_star": fam_star,
@@ -320,6 +365,11 @@ def analyze(rows):
             "verdict": verdict_h12(h12, thresholds["H1.2"][1]),
         },
     }
+    if any(r["method"] == "local_maxima" for r in ev):  # Q3: its own family, alpha alone
+        h31 = test_h31(ev)
+        significant = h31["p"] < ALPHA
+        out["H3.1"] = {**h31, "verdict": verdict_h31(h31, significant)}
+    return out
 
 
 def report(out):
@@ -344,6 +394,15 @@ def report(out):
         f"delta rho HL={d[0]:+.3f} [{d[1]:+.3f}, {d[2]:+.3f}]  wins={h12['wins']}  "
         f"per competitor: {pc}  -> {h12['verdict'].upper()}"
     )
+    if "H3.1" in out:
+        h = out["H3.1"]
+        d = h["delta"]
+        print(
+            f"H3.1  units with overlap={h['n_overlap']} (without: {h['no_overlap']})  "
+            f"p={h['p']:.4g} (alpha {ALPHA})  delta rho LM-flat HL={d[0]:+.4f} "
+            f"[{d[1]:+.4f}, {d[2]:+.4f}]  wins={h['wins']}  vs top-p control "
+            f"HL={h['control']:+.4f} ({h['n_control']} units)  -> {h['verdict'].upper()}"
+        )
 
 
 # ------------------------------------------------------------------ development
@@ -368,7 +427,8 @@ def dev_report(rows):
         g, r = by_rule[name][("family", fam_star)], by_rule[name][("rf", rf_star)]
         rho = defaultdict(list)
         for (m, _), row in unit.items():
-            rho["family" if m == "family" else "others"].append(row["rho"])
+            if m in COMPETITORS + ("family",):
+                rho["family" if m == "family" else "others"].append(row["rho"])
         fronts = unit_fronts(unit)
         d, frac = delta_rho(fronts["family"], [fronts[c] for c in COMPETITORS])
         tag = " (synthetic)" if name in SYNTHETIC else ""
@@ -383,11 +443,13 @@ def dev_report(rows):
 # ------------------------------------------------------------------ dry run
 
 
-def fake_rows(rng, effect, acc_cost, unit_sd=0.0, n_dev=10, n_eval=23):
+def fake_rows(rng, effect, acc_cost, unit_sd=0.0, n_dev=10, n_eval=23, q3=None):
     """Synthetic summaries. All methods trace the same curve: rho falls and the variance
     falls with it as the tree error grows, while accuracy only drops past the 9th config.
     The family's curve sits ``effect`` lower in rho and costs ``acc_cost`` of accuracy, with
-    unit-to-unit spread ``unit_sd`` on both."""
+    unit-to-unit spread ``unit_sd`` on both. ``q3 = (lm, control)`` adds the local maxima
+    variant and the top-p control (3 configs), ``lm`` and ``control`` lower than the
+    family's curve."""
     rows = []
     units = [(f"dev{i}", "dev") for i in range(n_dev)]
     units += [(f"eval{i}", "eval") for i in range(n_eval - 2)]
@@ -396,14 +458,22 @@ def fake_rows(rng, effect, acc_cost, unit_sd=0.0, n_dev=10, n_eval=23):
         base_acc, base_var = rng.uniform(0.7, 0.95), rng.uniform(0.01, 0.05)
         fam_shift = effect + rng.normal(0, unit_sd)
         fam_cost = acc_cost + rng.normal(0, unit_sd / 4)
-        for method in COMPETITORS + ("family",):
-            is_fam = method == "family"
-            labels = [f"c{j:02d}" for j in range(12)]
+        shift = {"family": fam_shift}
+        methods = COMPETITORS + ("family",)
+        if q3 is not None:
+            methods += ("local_maxima", "top_p_control")
+            shift["local_maxima"] = fam_shift + q3[0] + rng.normal(0, unit_sd)
+            shift["top_p_control"] = fam_shift + q3[1] + rng.normal(0, unit_sd)
+        for method in methods:
+            is_fam = method in ("family", "local_maxima", "top_p_control")
+            labels = [f"c{j:02d}" for j in range(12 if method != "top_p_control" else 3)]
             if method == "rf":  # max_features with d = 64: ten distinct values
                 labels = [f"mf={v}" for v in sorted({rule_value(r, 64) for r in MF_RULES})]
             for j, label in enumerate(labels):
                 e = 0.15 + 0.02 * j + rng.normal(0, 0.002)
-                rho = max(0.05, 0.7 - 1.5 * (e - 0.15) + (fam_shift if is_fam else 0.0))
+                if method == "top_p_control":
+                    e = 0.25 + 0.04 * j + rng.normal(0, 0.002)
+                rho = max(0.05, 0.7 - 1.5 * (e - 0.15) + shift.get(method, 0.0))
                 acc = base_acc - 0.01 * max(0, j - 8) - (fam_cost if is_fam else 0.0)
                 rows.append(
                     {
@@ -447,6 +517,20 @@ def self_test():
         ok &= status == "ok"
         want = f"{'|'.join(sorted(want11))}/{'|'.join(sorted(want12))}"
         print(f"--- {label}: expected {want}, got {got[0]}/{got[1]} [{status}]")
+        report(out)
+    # H3.1: (lm, control) shifts in rho relative to the flat family, and acceptable verdicts.
+    q3 = {
+        "local maxima lower, control as flat": ((-0.05, 0.0), {"supported"}),
+        "local maxima higher": ((0.05, 0.0), {"refuted"}),
+        "local maxima lower, control lower still (truncation)": ((-0.05, -0.07), {"refuted"}),
+        "no difference": ((0.0, 0.0), {"refuted", "inconclusive"}),
+    }
+    for label, (shifts, want) in q3.items():
+        out = analyze(fake_rows(rng, 0.0, 0.0, q3=shifts))
+        got = out["H3.1"]["verdict"]
+        status = "ok" if got in want else "UNEXPECTED"
+        ok &= status == "ok"
+        print(f"--- H3.1 {label}: expected {'|'.join(sorted(want))}, got {got} [{status}]")
         report(out)
     return 0 if ok else 1
 
