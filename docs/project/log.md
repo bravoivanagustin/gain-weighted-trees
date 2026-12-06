@@ -99,3 +99,17 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: 14 unidades (10 dev + 4 sintéticos), 5 métodos, grilla de 0020, sin errores (~24 h con 2 procesos). Selección de H1.1 en los 10 dev (regla del diseño, RF por regla de m(d)): R_acc = d/8 (acc media 83.93 %), R* = sqrt/2 (10/10 dentro de δ, mediana V_M/V_M(R_acc) 0.992), G* = max T=0.1 (10/10, 0.991). Las T altas bajan la mediana de V_M a 0.88-0.91 pero quedan dentro de δ en solo 4-7 de 10. En dev, G* contra R*: r entre -0.15 y +0.11 (7 de 14 unidades negativas), a entre -0.57 y +0.46 pp. Cobertura: el ρ̄ mínimo de la familia llega al de los competidores en las 14 unidades. Delta-rho (familia - frontera) entre -0.0008 y +0.0119, positivo o ~0 en todas. Salidas: runs/E005/dev_report.txt, selection_scores.txt, figures/.
 - Interpretation: La grilla cubre las curvas. Con la regla de selección (una configuración para todos los datasets, primero no perder más de δ en la mayor cantidad), la familia elegida es casi RF y la diferencia de varianza con R* es ~0 en desarrollo: las reducciones de varianza de la familia vienen con pérdidas de accuracy mayores que δ en algunos datasets. El código de análisis tenía un error (RF por max_features absoluto) que el dry run no veía; corregido antes de mirar este resultado.
 - Next: Que el usuario revise el diseño con este resultado y decida si congela; no cambiar la regla de selección por lo que dio en desarrollo sin una decisión explícita.
+
+## 2026-12-06 E006 — Piloto de máximos locales (Q3) en desarrollo, mismas semillas que E005
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: 73c375a
+- Config: experiments/configs/mechanism_dev_lm.json (sha256 c3b8db1163c3)
+- Seeds: L_k: 0-19; bosque: 1000-1019; sintéticos: semillas < 10 000
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_dev_lm.json runs/E006 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm  (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm  (proceso B)`
+- Outputs: runs/E006/
+- Status: completed
+- Result: 14 dev units, 12 configs each, same seeds as E005; 0 errors. Local maxima vs flat family, Delta-rho at equal tree error (H1.2 measure): LM below flat in 7/14 units, HL -0.00024 (relative -0.6%), within seed noise (E004 rho abs SD 0.001-0.005) except ringnorm (-12.8%), threenorm (-10.2%), kc2 (-11.1%, overlap 0.57) below and wdbc (+7.3%) above. Paired config-by-config: median acc +0.01 pp, V_M +1.9%. Ringnorm: best acc 0.9414 vs 0.9288 flat (+1.3 pp; RF 0.9525, ExtraTrees 0.9588) and accuracy at high T falls much less (T=2: 0.909 vs 0.837). Output analysis/local_maxima_vs_flat.py -> runs/E006/lm_vs_flat.txt.
+- Interpretation: Exploratory. On real dev datasets the local maxima filter mostly moves along the same rho-error curve as the flat draw (slightly higher rho and lower tree error at the same T); no consistent shift of the front. A clear gain appears only on ringnorm/threenorm, where many near-duplicate thresholds of weak features dominate the flat draw at high T.
+- Next: Decide with the user whether H3.1 stays in the confirmatory design (metric LM-flat Delta-rho at equal tree error, top-p control) given the small expected effect; then freeze.

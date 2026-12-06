@@ -1,0 +1,25 @@
+{
+  "id": "E006",
+  "title": "Piloto de m\u00e1ximos locales (Q3) en desarrollo, mismas semillas que E005",
+  "hypothesis": null,
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-05T23:13:14",
+  "commit": "73c375a",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/mechanism_dev_lm.json",
+  "config_sha256": "c3b8db1163c3fff5dc79ab315b8a74b40b253ee27cb2ff60c12fedc1ca1a7f2a",
+  "seeds": "L_k: 0-19; bosque: 1000-1019; sint\u00e9ticos: semillas < 10 000",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_dev_lm.json runs/E006 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm  (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm  (proceso B)",
+  "allow_test_reason": null,
+  "closed": "2026-12-06T04:50:29",
+  "status": "completed",
+  "verdict": null
+}
