@@ -145,3 +145,17 @@ def test_local_maxima_method_is_the_family_grid_with_the_flag():
     y = (X[:, 0] > 0).astype(np.intp)
     proba, *_ = mechanism.fit_forest("local_maxima", lm[0][1], X, y, 0, 3)
     assert proba(X).shape == (3, 60, 2)
+
+
+def test_top_p_control_is_the_flat_draw_with_the_calibrated_top_p():
+    ctrl = mechanism.configurations("top_p_control", 9)
+    assert [label for label, _ in ctrl] == [
+        "max:T=0.3:top_p=0.65",
+        "max:T=1.0:top_p=0.4",
+        "max:T=2.0:top_p=0.35",
+    ]
+    assert not any(p["local_maxima"] for _, p in ctrl)
+    X = np.random.default_rng(0).normal(size=(60, 3)).astype(np.float32)
+    y = (X[:, 0] > 0).astype(np.intp)
+    proba, *_ = mechanism.fit_forest("top_p_control", ctrl[0][1], X, y, 0, 3)
+    assert proba(X).shape == (3, 60, 2)

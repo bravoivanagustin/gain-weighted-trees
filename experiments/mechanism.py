@@ -59,7 +59,17 @@ FAMILY = (  # 0020: the range where the family spans the competitors' rho (E003,
     + [("max", t, 0.9) for t in (0.3, 1.0)]
     + [("weight", t, None) for t in (0.001, 0.003, 0.01, 0.03)]
 )
-METHODS = ("rf", "extratrees", "dietterich", "multinomial", "family", "local_maxima")
+# 0022: flat draw with the top-p that keeps as many candidates as local maxima (E007)
+TOP_P_CONTROL = [("max", 0.3, 0.65), ("max", 1.0, 0.4), ("max", 2.0, 0.35)]
+METHODS = (
+    "rf",
+    "extratrees",
+    "dietterich",
+    "multinomial",
+    "family",
+    "local_maxima",
+    "top_p_control",
+)
 SUMMARY_FIELDS = (
     "unit",
     "split",
@@ -104,7 +114,8 @@ def configurations(method, d, family=None):
         return [(f"k={k}", {"max_features": sqrt_d, "k": k}) for k in DIETTERICH_K]
     if method == "multinomial":
         return [(f"b={b}", {"max_features": sqrt_d, "b": b}) for b in MULTINOMIAL_B]
-    if method in ("family", "local_maxima"):  # Q3: the same grid, local maxima only (0021)
+    if method in ("family", "local_maxima", "top_p_control"):  # Q3 (0021, 0022)
+        grid = TOP_P_CONTROL if method == "top_p_control" else FAMILY if family is None else family
         return [
             (
                 f"{s}:T={t}:top_p={p}",
@@ -116,7 +127,7 @@ def configurations(method, d, family=None):
                     "local_maxima": method == "local_maxima",
                 },
             )
-            for s, t, p in (FAMILY if family is None else family)
+            for s, t, p in grid
         ]
     raise ValueError(f"unknown method {method!r}")
 
@@ -209,7 +220,7 @@ def fit_forest(method, params, X, y, seed, M):
         selector = DietterichSelector(k=params["k"])
     elif method == "multinomial":
         selector = MultinomialSelector(b1=params["b"], b2=params["b"])
-    elif method in ("family", "local_maxima"):
+    elif method in ("family", "local_maxima", "top_p_control"):
         selector = GainWeightedSelector(
             temperature=params["T"],
             top_p=params["top_p"],
