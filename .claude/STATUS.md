@@ -23,14 +23,13 @@
 ## Próximo paso
 
 - **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
-- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md` v0.3, decisiones 0016, 0019–0022): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004; H3.1 (máximos locales) confirmatoria, con un control de top-p calibrado en E007. El dry run del análisis pasa.
+- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md` v0.3, decisiones 0016, 0019–0022): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004; H3.1 (máximos locales) confirmatoria, con un control de top-p calibrado en E007 y revisado en E008. Pilotos de desarrollo: E005 (Q1), E006–E008 (Q3). El dry run del análisis pasa.
 - **Fase 3 terminada** (2026-12-03, CI en verde): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018).
 - **Fase 4 empezada** (2026-12-04): runner del protocolo (`experiments/mechanism.py`), generadores sintéticos verificados contra los errores de Bayes de R20 (`experiments/synthetic.py`) y figuras (`analysis/plot_mechanism.py`).
 
-1. E008: el control de top-p de H3.1 en desarrollo, para revisar que su rango de ρ̄ se solape con el de la variante (pilotos previos: E005 Q1, E006 máximos locales).
-2. Decidir si la selección de H1.1 pasa a una T por dataset con OOB (postergado por el usuario).
-3. El usuario revisa las reglas y congela el diseño (tag `design-v1.0`).
-4. Corrida confirmatoria en los 19 apartados (~40 h con 2 núcleos).
+1. Decidir si la selección de H1.1 pasa a una T por dataset con OOB (postergado por el usuario).
+2. El usuario revisa las reglas y congela el diseño (tag `design-v1.0`).
+3. Corrida confirmatoria en los 19 apartados (~40 h con 2 núcleos).
 
 ## Pendientes de ingeniería que no son de la fase actual
 
