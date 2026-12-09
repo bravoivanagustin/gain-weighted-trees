@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
@@ -53,3 +54,27 @@ def test_rows_without_validation_accuracy_read_as_nan(tmp_path):
     )
     (r,) = compare_methods.read_rows(path)
     assert np.isnan(r["val_acc"])
+
+
+def test_choice_refuses_missing_validation_accuracy():
+    unit = compare_methods.index(
+        [row("u", "rf", "mf=1", float("nan")), row("u", "rf", "mf=2", 0.9)]
+    )["u"]
+    with pytest.raises(ValueError, match="validation"):
+        compare_methods.choose(unit, "rf")
+
+
+def test_a_gap_between_competitor_fronts_is_not_shared_range():
+    family = np.array([[0.10, 0.5], [0.35, 0.1]])
+    a = np.array([[0.10, 0.6], [0.15, 0.5]])
+    b = np.array([[0.30, 0.3], [0.35, 0.2]])
+    d, frac = compare_methods.delta_rho(family, [a, b])
+    assert abs(frac - 0.4) < 0.02  # only [0.10, 0.15] and [0.30, 0.35] are compared
+    # family - competitor over those two stretches only, nothing interpolated in between
+    e1 = np.linspace(0.10, 0.15, 50)
+    e2 = np.linspace(0.30, 0.35, 50)
+    fam = lambda e: np.interp(e, family[:, 0], family[:, 1])  # noqa: E731
+    want = np.mean(
+        np.r_[fam(e1) - np.interp(e1, a[:, 0], a[:, 1]), fam(e2) - np.interp(e2, b[:, 0], b[:, 1])]
+    )
+    assert abs(d - want) < 0.01

@@ -109,8 +109,11 @@ def holm(pvalues, alpha=ALPHA):
 
 def choose(unit, method):
     """The configuration of ``method`` with the best validation accuracy in this unit
-    (mean over the K sets V_k; 0023). Ties keep the first in grid order."""
+    (mean over the K sets V_k; 0023). Ties keep the first in grid order. Refuses units
+    without the method or without validation accuracies (runs before 0023)."""
     configs = [(c, row) for (m, c), row in unit.items() if m == method]
+    if not configs or any(np.isnan(row["val_acc"]) for _, row in configs):
+        raise ValueError(f"no validation accuracy for every {method} configuration")
     return max(configs, key=lambda cr: cr[1]["val_acc"])[0]
 
 
@@ -152,10 +155,7 @@ def pareto_front(points):
     front = []
     for e, rho in pts:
         if not front or rho < front[-1][1]:
-            if front and e == front[-1][0]:
-                front[-1] = (e, rho)
-            else:
-                front.append((e, rho))
+            front.append((e, rho))
     return np.array(front)
 
 
@@ -168,7 +168,10 @@ def curve_at(front, e):
 
 def delta_rho(family, competitors):
     """Mean rho difference (family - pointwise min of competitors) over the shared range,
-    and the shared range as a fraction of the family's. NaN if there is none."""
+    and the shared range as a fraction of the family's. NaN if there is none.
+
+    The shared range is where the family's curve and at least one competitor's are both
+    defined: a gap between competitors' fronts is not shared and is not bridged."""
     lo_c = min(f[0, 0] for f in competitors)
     hi_c = max(f[-1, 0] for f in competitors)
     lo, hi = max(family[0, 0], lo_c), min(family[-1, 0], hi_c)
@@ -176,13 +179,16 @@ def delta_rho(family, competitors):
     if hi <= lo or span <= 0:
         return float("nan"), 0.0
     e = np.linspace(lo, hi, GRID)
-    comp = np.nanmin(np.vstack([curve_at(f, e) for f in competitors]), axis=0)
+    comp = np.vstack([curve_at(f, e) for f in competitors])
+    filled = np.where(np.isnan(comp), np.inf, comp).min(axis=0)
+    comp = np.where(np.isinf(filled), np.nan, filled)  # NaN where no competitor is defined
     diff = curve_at(family, e) - comp
-    ok = ~np.isnan(diff)
-    if ok.sum() < 2:
+    both = ~np.isnan(diff[:-1]) & ~np.isnan(diff[1:])  # trapezoid intervals inside the range
+    if not both.any():
         return float("nan"), 0.0
-    value = float(np.trapezoid(diff[ok], e[ok]) / (e[ok][-1] - e[ok][0]))
-    return value, (hi - lo) / span
+    widths = np.diff(e)[both]
+    area = ((diff[:-1] + diff[1:]) / 2)[both] @ widths
+    return float(area / widths.sum()), float(widths.sum() / span)
 
 
 def unit_fronts(unit):
@@ -240,12 +246,11 @@ def test_h31(ev):
     0022), over the range they share."""
     deltas, ctrl, no_overlap = [], [], []
     for name, unit in index(ev).items():
-        by_method = defaultdict(list)
-        for (method, _), row in unit.items():
-            by_method[method].append((row["tree_brier"], row["rho"]))
-        lm = pareto_front(by_method["local_maxima"])
-        flat = pareto_front(by_method["family"])
-        control = pareto_front(by_method["top_p_control"])
+        fronts = unit_fronts(unit)
+        missing = {"local_maxima", "family", "top_p_control"} - set(fronts)
+        if missing:
+            raise ValueError(f"{name}: H3.1 needs rows of {sorted(missing)}")
+        lm, flat, control = fronts["local_maxima"], fronts["family"], fronts["top_p_control"]
         d, frac = delta_rho(lm, [flat])
         if np.isnan(d) or frac < MIN_OVERLAP_FRACTION:
             no_overlap.append(name)
@@ -352,22 +357,27 @@ def dev_report(rows):
         f"{'others rho':>15}  {'delta rho':>9} {'overlap':>7}"
     )
     for name, unit in sorted(index(dev).items()):
-        gc, rc = choose(unit, "family"), choose(unit, "rf")
-        g, r = unit[("family", gc)], unit[("rf", rc)]
-        ra = f"{g['V_M'] / r['V_M'] - 1:>+7.3f} {100 * (g['forest_acc'] - r['forest_acc']):>+6.2f}"
-        if np.isnan(g["val_acc"]) or np.isnan(r["val_acc"]):
+        try:
+            gc, rc = choose(unit, "family"), choose(unit, "rf")
+            g, r = unit[("family", gc)], unit[("rf", rc)]
+            ra = f"{g['V_M'] / r['V_M'] - 1:>+7.3f} {100 * (g['forest_acc'] - r['forest_acc']):>+6.2f}"
+        except ValueError:  # no validation accuracies (runs before 0023) or partial unit
             gc, rc, ra = "-", "-", f"{'-':>7} {'-':>6}"
         rho = defaultdict(list)
         for (m, _), row in unit.items():
             if m in COMPETITORS + ("family",):
                 rho["family" if m == "family" else "others"].append(row["rho"])
+        if "family" not in rho:
+            continue  # partial unit
         fronts = unit_fronts(unit)
-        d, frac = delta_rho(fronts["family"], [fronts[c] for c in COMPETITORS])
+        comps = [fronts[c] for c in COMPETITORS if c in fronts]
+        d, frac = delta_rho(fronts["family"], comps) if comps else (float("nan"), 0.0)
+        others = f"{min(rho['others']):>7.4f}-{max(rho['others']):<7.4f}" if rho["others"] else "-"
         tag = " (synthetic)" if name in SYNTHETIC else ""
         print(
             f"{name + tag:<28} {gc:<22} {rc:<6} {ra}  "
             f"{min(rho['family']):>7.4f}-{max(rho['family']):<7.4f}  "
-            f"{min(rho['others']):>7.4f}-{max(rho['others']):<7.4f}  {d:>+9.4f} {frac:>7.2f}"
+            f"{others:>15}  {d:>+9.4f} {frac:>7.2f}"
         )
 
 
