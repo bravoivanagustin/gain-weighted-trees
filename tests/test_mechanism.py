@@ -181,3 +181,32 @@ def test_top_p_control_is_the_flat_draw_with_the_calibrated_top_p():
     y = (X[:, 0] > 0).astype(np.intp)
     proba, *_ = mechanism.fit_forest("top_p_control", ctrl[0][1], X, y, 0, 3)
     assert proba(X).shape == (3, 60, 2)
+
+
+def test_an_out_dir_refuses_another_k_m_or_replicate(tmp_path, monkeypatch):
+    monkeypatch.setattr(mechanism, "SYNTHETIC_M", 40)
+    monkeypatch.setattr(mechanism, "SYNTHETIC_TEST", 50)
+    config = {"split": "dev", "K": 2, "M": 3, "methods": ["rf"]}
+    mechanism.run_unit("waveform", config, tmp_path)
+    for change in ({"K": 3}, {"M": 4}, {"first_k": 20}):
+        with pytest.raises(ValueError, match="holds a run"):
+            mechanism.run_unit("waveform", {**config, **change}, tmp_path)
+
+
+def test_a_summary_with_other_columns_is_not_appended_to(tmp_path, monkeypatch):
+    monkeypatch.setattr(mechanism, "SYNTHETIC_M", 40)
+    monkeypatch.setattr(mechanism, "SYNTHETIC_TEST", 50)
+    old = tmp_path / "summary" / "waveform.csv"
+    old.parent.mkdir(parents=True)
+    old.write_text("unit,split,method,config,V_M\n")
+    with pytest.raises(ValueError, match="other columns"):
+        mechanism.run_unit(
+            "waveform", {"split": "dev", "K": 2, "M": 3, "methods": ["rf"]}, tmp_path
+        )
+
+
+def test_family_labels_do_not_depend_on_how_numbers_are_written():
+    a = mechanism.configurations("family", 9, family=[("max", 1, None), ("max", 0.3, 0.9)])
+    b = mechanism.configurations("family", 9, family=[("max", 1.0, None), ("max", 0.3, 0.9)])
+    assert [label for label, _ in a] == [label for label, _ in b]
+    assert a[0][0] == "max:T=1.0:top_p=None"

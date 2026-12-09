@@ -120,7 +120,7 @@ def configurations(method, d, family=None):
         grid = TOP_P_CONTROL if method == "top_p_control" else FAMILY if family is None else family
         return [
             (
-                f"{s}:T={t}:top_p={p}",
+                f"{s}:T={float(t)}:top_p={None if p is None else float(p)}",
                 {
                     "max_features": sqrt_d,
                     "scale": s,
@@ -316,15 +316,35 @@ def _safe(label):
     return label.replace("=", "").replace(":", "_")
 
 
+def check_run_config(config, out_dir):
+    """Resuming reuses results by (unit, method, config) only, so an OUT_DIR belongs to one
+    split, K, M and first_k: stamp them on first use and refuse another combination."""
+    stamp = {key: config.get(key) for key in ("split", "K", "M")}
+    stamp["first_k"] = config.get("first_k", 0)
+    path = out_dir / "run_config.json"
+    if path.exists():
+        old = json.loads(path.read_text())
+        if old != stamp:
+            raise ValueError(f"{out_dir} holds a run with {old}, not {stamp}")
+    else:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(stamp))
+
+
 def run_unit(name, config, out_dir):
     unit = Unit(name, config["split"], config["K"], config.get("first_k", 0))
     M = config["M"]
     family = [tuple(c) for c in config["family"]] if "family" in config else None
+    check_run_config(config, out_dir)
     summary_path = out_dir / "summary" / f"{name}.csv"
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if summary_path.exists():
-        done = {(r["unit"], r["method"], r["config"]) for r in csv.DictReader(summary_path.open())}
+        with summary_path.open() as f:
+            reader = csv.DictReader(f)
+            if tuple(reader.fieldnames or ()) != SUMMARY_FIELDS:
+                raise ValueError(f"{summary_path} has other columns; resume it with its own code")
+            done = {(r["unit"], r["method"], r["config"]) for r in reader}
     print(f"{name}: d={unit.d} m={unit.m} test={len(unit.y_test)} classes={unit.n_classes}")
     for method in config["methods"]:
         for label, params in configurations(method, unit.d, family):
@@ -334,11 +354,12 @@ def run_unit(name, config, out_dir):
             start = time.perf_counter()
             if npz.exists():
                 stats = load_stats(npz)
+                seconds = float("nan")  # trained in an earlier run; its time is in that log
             else:
                 stats = run_configuration(unit, method, params, M)
                 npz.parent.mkdir(parents=True, exist_ok=True)
                 save_stats(npz, stats)
-            seconds = time.perf_counter() - start
+                seconds = time.perf_counter() - start
             row = summarize(stats, unit.y_test)
             check_identities(row)
             row["val_acc"] = float(np.mean([s["val_acc"] for s in stats]))
