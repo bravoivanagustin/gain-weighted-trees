@@ -14,7 +14,7 @@
   - [x] M1: GainWeightedSelector.
   - [x] Piloto de calibración de T después del M1.
   - [ ] Conseguir el texto de Ali & Pazzani 1995 (R7).
-  - [ ] Elegir datasets con criterio fijo (data-audit) antes de la fase 3.
+  - [x] Elegir datasets con criterio fijo (data-audit) antes de la fase 3.
 - Refs: Q1, Q2, Q3, H1.2, R4, R6, R7, D0008, D0009, D0010, D0011
 
 ### Idea — Que T crezca con la profundidad, para no ir perdiendo candidatos en los nodos de abajo.
@@ -36,6 +36,6 @@
   - Decisión 0014: el costo del selector se mide sobre el mismo árbol; el objetivo original comparaba árboles de distinto tamaño (con T=1 el árbol tiene 7× más nodos). Sobrecosto 1.10×, objetivo < 1.5×.
   - Cada hito revisado con /code-review; CI en verde; roadmap, CLAUDE.md y STATUS actualizados.
 - Follow-ups:
-  - [ ] Data-audit: ver qué datasets y particiones usan los papers del área antes de elegir los nuestros.
-  - [ ] Spec 03: bosque, con el control T = 0 reproduce a RF.
+  - [x] Data-audit: ver qué datasets y particiones usan los papers del área antes de elegir los nuestros.
+  - [x] Spec 03: bosque, con el control T = 0 reproduce a RF.
 - Refs: R3, R4, R6, D0009, D0012, D0013, D0014
