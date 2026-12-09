@@ -28,3 +28,4 @@ Formato: `NNNN-titulo-corto.md`, numeración correlativa. Una decisión no se bo
 | [0020](0020-grilla-de-la-familia-y-delta.md) | Grilla de T de la familia desde los pilotos E002–E004 (12 configuraciones, dos escalas); δ = 0.5 pp fijo también en el veredicto de H1.1 | Aceptada |
 | [0021](0021-maximos-locales.md) | Variante de máximos locales (Q3): parámetro `local_maxima` de `GainWeightedSelector`, mesetas contadas una vez, comparación de H3.1 solo contra top-p | Aceptada |
 | [0022](0022-h31-confirmatoria-y-control-top-p.md) | H3.1 confirmatoria: Δρ de máximos locales contra el sorteo plano, control de top-p calibrado con la cantidad de candidatos (E007), familia propia con α = 0.05 | Aceptada |
+| [0023](0023-seleccion-por-dataset-con-validacion.md) | H1.1 elige la configuración de RF y de la familia en cada dataset por accuracy en validación (el resto del pool, V_k); reemplaza la elección única en desarrollo | Aceptada |
