@@ -34,7 +34,6 @@
 ## Pendientes de ingeniería que no son de la fase actual
 
 - Con el bosque de la fase 3 medido: presupuesto de cómputo (pregunta 7) y, según eso, las optimizaciones postergadas en `0007` (one-hot por atributo, conteos y Gini calculados dos veces, validación de pesos con `_check_sample_weight`, estructuras auxiliares del builder).
-- `pyproject.toml` pide `uv_build>=0.10,<0.11` y uv avisa con versiones más nuevas. Funciona; revisarlo cuando convenga.
 
 ## Cómo retomar en otra computadora
 
