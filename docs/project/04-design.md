@@ -1,8 +1,8 @@
 ---
 doc: design
 status: active
-version: "0.3"
-updated: 2026-12-06
+version: "0.4"
+updated: 2026-12-09
 ---
 
 # Experimental design
@@ -59,8 +59,8 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - La grilla de T de la familia sale de los pilotos de desarrollo E002–E004 (0020): con la grilla anterior, tomada de E001, la familia era casi igual a RF; con esta recorre el rango de ρ̄ de los competidores. Top-p va solo con T ≥ 0.3: con T baja el mejor corte ya acumula casi toda la probabilidad y top-p no cambia nada (en E002 sus puntos caían sobre los de `top_p = None`).
   - Las bases de Dietterich y Multinomial RF no son las originales (Dietterich no usaba bootstrap; Multinomial RF no usa `max_features`). Se ponen sobre la misma base que la familia para comparar selectores y no implementaciones (0016).
 - **Compute:** VM aarch64 de 2 núcleos, NumPy puro. Hasta 126 000 árboles de `gwtree` por dataset (≤ 63 configuraciones × K = 20 × M = 100: 48 de Q1 y 15 de H3.1), más ExtraTrees de sklearn. Estimado con los tiempos del 2026-12-03 (~0.1 s por árbol con m ≈ 1700 filas y `max_features = ⌈√d⌉`; más con `max_features` grande): ~3 h por dataset y por núcleo. Son ~30 h con 2 núcleos para los 19 apartados (~40 h con H3.1) (los sintéticos, con m = 300, son baratos) y ~15 h para los 10 de desarrollo. Esto responde la pregunta abierta 7.
-- **Tuning budget:** hasta 12 configuraciones por método, las de la tabla, iguales en todos los datasets. Nada se ajusta por dataset. Para H1.1 se elige **una** configuración de la familia y **una** de RF en los 10 datasets de desarrollo, con la misma regla para las dos, y se aplican sin cambios a los apartados.
-- **Inference settings:** `predict_proba` de cada árbol sobre el test; el bosque promedia probabilidades, como sklearn.
+- **Tuning budget:** hasta 12 configuraciones por método, las de la tabla, iguales en todos los datasets. Para H1.1, RF y la familia eligen su configuración en cada dataset, con la misma regla: la mejor accuracy en validación (0023). La validación son las filas del pool que no entraron en cada L_k. Nada más se ajusta por dataset.
+- **Inference settings:** `predict_proba` de cada árbol sobre el test y sobre la validación; el bosque promedia probabilidades, como sklearn.
 - **Randomness:**
   - Partición test/pool de cada dataset: semilla 0, estratificada.
   - Conjuntos de entrenamiento: L_k con semilla k (k = 0 … 19).
@@ -74,9 +74,10 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   3. Se sacan K = 20 conjuntos de entrenamiento de m filas, uniformes y sin reposición del pool, como en R21. El bootstrap de cada bosque va adentro, como pesos.
   4. Los sintéticos (R20) no tienen pool: cada L_k se genera con m = 300 (como R20 y R1) y el test tiene 3000 puntos.
   5. Los duplicados (F01) se dejan como están, también entre pool y test.
+  6. Validación (0023): V_k son las m filas del pool que no están en L_k; en los sintéticos, m puntos nuevos con la semilla offset + 5000 + k. Solo sirve para elegir las configuraciones de H1.1.
 - **Development and tuning use:**
   - los 10 datasets de desarrollo (`experiments/datasets.csv`, `split = dev`) y los sintéticos con semillas < 10 000;
-  - allí se depura el código, se controla que las grillas cubran las curvas y se eligen las dos configuraciones de H1.1;
+  - allí se depura el código y se controla que las grillas cubran las curvas;
   - si las grillas no alcanzan (por ejemplo, la familia no llega a la zona de ρ de ExtraTrees), se cambian **antes** de congelar este documento.
 - **Evaluación:** la lista congelada (`data/manifest.json`: `datasets`) separa los 19 apartados. Se evalúan **una vez**, con todas las configuraciones a la vez, después de congelar este documento y taguear el código. Los apartados no se cargan antes, salvo para verificar su hash.
 - **Prerrequisito:** el bosque de la fase 3 tiene que pasar el control de su spec: con T = 0, el bosque reproduce a `RandomForestClassifier` en distribución. Sin eso no se corre nada que cuente.
@@ -84,6 +85,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - `analysis/forest_decomposition.py --self-test` genera probabilidades sintéticas con la estructura de una corrida (K = 20 bosques × M = 100 árboles × test × clases). Verifica las dos identidades de la Notación y que ρ̄ ordena bien un régimen dominado por L (ρ̄ = 0.96) y otro dominado por la semilla (ρ̄ = 0.03).
   - `analysis/compare_methods.py --self-test` arma 10 unidades de desarrollo y 23 de evaluación (con el par mfeat) en cuatro escenarios: efecto claro, sin efecto, varianza menor con accuracy perdida, y efecto chico y ruidoso. Emite el veredicto esperado en los cuatro (supported/supported, refuted/refuted, refuted/supported, inconclusive/inconclusive).
   - El dry run encontró un error en la regla de selección de H1.1, que se corrigió (ver Conditions de H1.1).
+  - 2026-12-09, elección por unidad en validación (0023): los cinco escenarios de Q1 dan el veredicto esperado con elecciones ruidosas (la accuracy en validación tiene ruido propio).
   - 2026-12-06, H3.1 (0022): cuatro escenarios más: la variante abajo con el control igual al sorteo plano (supported), la variante arriba (refuted), la variante abajo pero el control más abajo todavía (refuted) y sin diferencia (inconclusive). El dry run mostró que unir el control con el sorteo plano en un solo frente tapaba el control, y se cambió antes de fijar la regla.
   - 2026-12-04, con las reglas sin mínimos efectos (0019): cinco escenarios (se agrega "más ρ y más varianza"). Sin diferencia, H1.1 da inconclusive (ya no refuted); un efecto chico y real da supported o inconclusive, nunca refuted.
 
@@ -91,14 +93,13 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
 
 ### H1.1 — Hay configuraciones de la familia con menos varianza del bosque que RF e igual accuracy
 - Status: confirmatory
-- Data: desarrollo: los 10 datasets `dev` y los sintéticos con semillas < 10 000. Evaluación: 22 unidades (los 19 apartados, con mfeat-karhunen y mfeat-morphological promediadas en una unidad por F06, más twonorm, threenorm, ringnorm y waveform con semillas ≥ 10 000).
-- Conditions: una configuración de la familia (G*) contra una de RF (R*), las dos elegidas en desarrollo con **la misma regla**:
-  1. R_acc es la configuración de RF con mejor accuracy media en los 10 datasets `dev`.
-  2. Para cada método, la configuración elegida es la que, en más datasets `dev`, no pierde más de δ de accuracy frente a R_acc. Entre las empatadas, se queda la de menor mediana de V_M/V_M(R_acc).
-  3. R* resulta de aplicar la regla a las configuraciones de RF, y G* de aplicarla a las de la familia.
+- Data: desarrollo (solo para depurar y revisar las elecciones): los 10 datasets `dev` y los sintéticos con semillas < 10 000. Evaluación: 22 unidades (los 19 apartados, con mfeat-karhunen y mfeat-morphological promediadas en una unidad por F06, más twonorm, threenorm, ringnorm y waveform con semillas ≥ 10 000).
+- Conditions: en cada unidad, una configuración de la familia (G*) contra una de RF (R*), las dos elegidas con **la misma regla** (0023):
+  1. Para cada método, la configuración con mejor accuracy media del bosque en validación (V_k, promediada sobre los K = 20 conjuntos). Ante un empate queda la primera en el orden de la grilla.
+  2. R* sale de las configuraciones de RF y G* de las de la familia, cada una con su presupuesto de 12.
 
-  Así las dos tienen el mismo objetivo: la menor varianza que conserva la accuracy de RF. Si RF puede bajar su varianza moviendo `max_features` sin perder accuracy, R* ya lo hace, y la familia tiene que ganarle a ese RF. El dry run mostró que elegir R* solo por accuracy hacía ganar a una familia idéntica a RF.
-- Baselines: RF (R1), con su `max_features` elegido con la misma regla y el mismo presupuesto. Las demás comparaciones son de H1.2.
+  Así las dos están ajustadas como lo haría un usuario, con datos que no son el test. Que la elección sea simétrica evita el problema que encontró el primer dry run, donde elegir R* solo por accuracy y G* por varianza hacía ganar a una familia idéntica a RF. Esta regla reemplaza la elección única en los 10 datasets de desarrollo (v0.2–v0.3), que en E005 eligió una familia casi igual a RF.
+- Baselines: RF (R1), con su `max_features` elegido en cada unidad con la misma regla y el mismo presupuesto. Las demás comparaciones son de H1.2.
 - Metric: por unidad, r = V_M(G*)/V_M(R*) − 1 (cambio relativo de la varianza del bosque) y a = acc(G*) − acc(R*) (en puntos porcentuales).
 - Secondary metrics: Brier del bosque, varianza 0-1 de Kohavi–Wolpert (R21), ρ̄, σ², error de cada árbol, tamaño del árbol.
 - Evaluation scheme: el protocolo de medición (pool 2m, K = 20, test fijo). La unidad de remuestreo es el dataset.
@@ -118,7 +119,7 @@ Con estas definiciones, V_M = ρ̄σ² + (1 − ρ̄)σ²/M **vale exactamente**
   - **Inconclusive** en cualquier otro caso. Por ejemplo: la varianza baja, pero el IC de a cruza −δ; o no se detecta diferencia de varianza.
   - Se reportan siempre, sin entrar en la regla: el Hodges–Lehmann de r y de a con sus IC, y en cuántas unidades se cumple a la vez r < 0 y a > −δ.
 - Competing explanation control: un control por cada explicación alternativa de 01-questions.md:
-  - (a) Ventaja de ajuste: G* y R* se eligen con el mismo presupuesto y la misma regla en desarrollo, y H1.2 compara las curvas completas.
+  - (a) Ventaja de ajuste: G* y R* se eligen con el mismo presupuesto y la misma regla en validación, y H1.2 compara las curvas completas.
   - (b) Árboles más chicos: se registra el tamaño de los árboles. Análisis planificado: si G* tiene árboles más chicos que R*, se repite la comparación contra RF con `min_samples_leaf` elegido en desarrollo para igualar la cantidad de hojas de G*. Si la ventaja desaparece, se reporta como explicada por el tamaño.
   - (c) Elección de datasets: la lista y la partición `dev`/apartados se fijaron antes de entrenar ningún bosque (0015). Se reporta el mismo análisis en desarrollo y en los apartados.
 - Analysis code: `analysis/forest_decomposition.py` (métricas por configuración) y `analysis/compare_methods.py` (selección en desarrollo, tests y veredicto).
