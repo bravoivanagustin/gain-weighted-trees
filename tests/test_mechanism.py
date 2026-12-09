@@ -68,6 +68,27 @@ def test_large_datasets_are_truncated_to_5000_rows(monkeypatch):
     assert len(unit.y_pool) + len(unit.y_test) == mechanism.N_MAX
 
 
+def test_validation_set_is_the_rest_of_the_pool(monkeypatch):
+    monkeypatch.setattr(mechanism.datasets, "load", fake_load(522))
+    unit = mechanism.Unit("kc2", "dev", K=2)
+    X0, _ = unit.training_set(0)
+    V0, yv = unit.validation_set(0)
+    assert len(V0) + len(X0) == len(unit.y_pool) and len(yv) == len(V0)
+    assert set(V0[:, 0]).isdisjoint(X0[:, 0])
+    assert set(V0[:, 0]).isdisjoint(unit.X_test[:, 0])
+    assert set(V0[:, 0]) | set(X0[:, 0]) == set(unit.X_pool[:, 0])
+
+
+def test_synthetic_validation_sets_are_fresh_points():
+    unit = mechanism.Unit("twonorm", "dev", K=2)
+    V0, _ = unit.validation_set(0)
+    assert len(V0) == unit.m
+    for other in (unit.training_set(0)[0], unit.validation_set(1)[0], unit.X_test[: unit.m]):
+        assert not np.array_equal(V0, other)
+    ev = mechanism.Unit("twonorm", "heldout", K=2)
+    assert not np.array_equal(V0, ev.validation_set(0)[0])
+
+
 def test_synthetic_development_and_evaluation_seeds_differ():
     dev = mechanism.Unit("twonorm", "dev", K=2)
     ev = mechanism.Unit("twonorm", "heldout", K=2)
@@ -85,16 +106,17 @@ def test_run_writes_one_row_per_configuration_and_resumes(tmp_path, monkeypatch)
     expected = sum(len(mechanism.configurations(m, 21)) for m in config["methods"])
     assert len(rows) == expected
     assert {r["split"] for r in rows} == {"dev"}
+    assert all(0 <= float(r["val_acc"]) <= 1 for r in rows)
 
     mechanism.run_unit("waveform", config, tmp_path)  # nothing left to do
     assert len(list(csv.DictReader((tmp_path / "summary" / "waveform.csv").open()))) == expected
 
     # Losing the summary keeps the per-forest statistics; the rows are rebuilt from them.
-    first = {(r["method"], r["config"]): r["V_M"] for r in rows}
+    first = {(r["method"], r["config"]): (r["V_M"], r["val_acc"]) for r in rows}
     (tmp_path / "summary" / "waveform.csv").unlink()
     mechanism.run_unit("waveform", config, tmp_path)
     again = list(csv.DictReader((tmp_path / "summary" / "waveform.csv").open()))
-    assert {(r["method"], r["config"]): r["V_M"] for r in again} == first
+    assert {(r["method"], r["config"]): (r["V_M"], r["val_acc"]) for r in again} == first
 
 
 def test_missing_class_in_a_training_set_gets_a_zero_column():

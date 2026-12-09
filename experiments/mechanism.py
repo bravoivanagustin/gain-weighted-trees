@@ -51,6 +51,7 @@ SYNTHETIC_M = 300
 SYNTHETIC_TEST = 3000
 SYNTHETIC_EVAL_OFFSET = 10_000  # evaluation seeds are >= 10 000, development seeds below
 SYNTHETIC_TEST_SEED = 9_999  # development test set; evaluation uses 10 000 + 9 999
+SYNTHETIC_VALIDATION_SEED = 5_000  # V_k uses offset + 5 000 + k (0023)
 
 DIETTERICH_K = (2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 200)
 MULTINOMIAL_B = (0.3, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300)
@@ -84,6 +85,7 @@ SUMMARY_FIELDS = (
     "tree_err01",
     "forest_brier",
     "forest_acc",
+    "val_acc",
     "leaves",
     "depth",
     "n_trees",
@@ -136,7 +138,9 @@ def configurations(method, d, family=None):
 
 
 class Unit:
-    """Training sets L_first … L_{first+K-1} and the fixed test set of one unit.
+    """Training sets L_first … L_{first+K-1}, their validation sets V_k and the fixed test
+    set of one unit. V_k is the pool minus L_k (m rows); for a synthetic unit it is m
+    fresh points (0023). It is used only to choose configurations, never in the metrics.
 
     ``first`` > 0 gives a replicate on training sets disjoint in k from the default run
     (used to measure seed noise); the test set does not change.
@@ -186,8 +190,20 @@ class Unit:
         """L_k: m rows drawn with seed k (uniform, without replacement from the pool)."""
         if hasattr(self, "generate"):
             return self.generate(self.m, np.random.default_rng(self.offset + k))
-        idx = np.random.default_rng(k).choice(len(self.y_pool), size=self.m, replace=False)
+        idx = self._training_rows(k)
         return self.X_pool[idx], self.y_pool[idx]
+
+    def _training_rows(self, k):
+        return np.random.default_rng(k).choice(len(self.y_pool), size=self.m, replace=False)
+
+    def validation_set(self, k):
+        """V_k: the pool rows outside L_k, or m fresh synthetic points (0023)."""
+        if hasattr(self, "generate"):
+            seed = self.offset + SYNTHETIC_VALIDATION_SEED + k
+            return self.generate(self.m, np.random.default_rng(seed))
+        out = np.ones(len(self.y_pool), dtype=bool)
+        out[self._training_rows(k)] = False
+        return self.X_pool[out], self.y_pool[out]
 
 
 # ------------------------------------------------------------------ forests
@@ -253,7 +269,11 @@ def run_configuration(unit, method, params, M):
         X, y = unit.training_set(k)
         proba, classes, leaves, depth = fit_forest(method, params, X, y, FOREST_SEED_OFFSET + k, M)
         p = on_unit_classes(proba(unit.X_test), classes, unit.n_classes)
-        stats.append(forest_stats(p, unit.y_test, leaves=leaves, depth=depth))
+        s = forest_stats(p, unit.y_test, leaves=leaves, depth=depth)
+        X_val, y_val = unit.validation_set(k)
+        f_val = on_unit_classes(proba(X_val), classes, unit.n_classes).mean(axis=0)
+        s["val_acc"] = float((f_val.argmax(axis=1) == y_val).mean())
+        stats.append(s)
     return stats
 
 
@@ -266,12 +286,14 @@ def save_stats(path, stats):
         tree_err01=np.stack([s["tree_err01"] for s in stats]),
         leaves=np.array([s["leaves"] for s in stats]),
         depth=np.array([s["depth"] for s in stats]),
+        val_acc=np.array([s.get("val_acc", np.nan) for s in stats]),
         n_trees=stats[0]["n_trees"],
     )
 
 
 def load_stats(path):
     with np.load(path) as f:
+        val = f["val_acc"] if "val_acc" in f else np.full(len(f["leaves"]), np.nan)
         return [
             {
                 "forest_proba": f["forest_proba"][k],
@@ -280,6 +302,7 @@ def load_stats(path):
                 "tree_err01": f["tree_err01"][k],
                 "leaves": float(f["leaves"][k]),
                 "depth": float(f["depth"][k]),
+                "val_acc": float(val[k]),
                 "n_trees": int(f["n_trees"]),
             }
             for k in range(len(f["leaves"]))
@@ -318,6 +341,7 @@ def run_unit(name, config, out_dir):
             seconds = time.perf_counter() - start
             row = summarize(stats, unit.y_test)
             check_identities(row)
+            row["val_acc"] = float(np.mean([s["val_acc"] for s in stats]))
             row.update(unit=name, split=unit.split, method=method, config=label, seconds=seconds)
             new = not summary_path.exists()
             with summary_path.open("a", newline="") as f:
