@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-12-06. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
+Última actualización: 2026-12-10. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
 
 ## Dónde está cada cosa
 
@@ -23,13 +23,12 @@
 ## Próximo paso
 
 - **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
-- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md` v0.3, decisiones 0016, 0019–0022): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004; H3.1 (máximos locales) confirmatoria, con un control de top-p calibrado en E007 y revisado en E008. Pilotos de desarrollo: E005 (Q1), E006–E008 (Q3). El dry run del análisis pasa.
+- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md` v0.4, decisiones 0016, 0019–0023): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004; H3.1 (máximos locales) confirmatoria, con un control de top-p calibrado en E007 y revisado en E008. H1.1 elige la configuración por dataset con validación en el resto del pool (0023). Pilotos de desarrollo: E005 y E009 (Q1), E006–E008 (Q3). El dry run del análisis pasa.
 - **Fase 3 terminada** (2026-12-03, CI en verde): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018).
 - **Fase 4 empezada** (2026-12-04): runner del protocolo (`experiments/mechanism.py`), generadores sintéticos verificados contra los errores de Bayes de R20 (`experiments/synthetic.py`) y figuras (`analysis/plot_mechanism.py`).
 
-1. Decidir si la selección de H1.1 pasa a una T por dataset con OOB (postergado por el usuario).
-2. El usuario revisa las reglas y congela el diseño (tag `design-v1.0`).
-3. Corrida confirmatoria en los 19 apartados (~40 h con 2 núcleos).
+1. El usuario revisa las reglas y congela el diseño (tag `design-v1.0`).
+2. Corrida confirmatoria en los 19 apartados (~40 h con 2 núcleos).
 
 ## Pendientes de ingeniería que no son de la fase actual
 
@@ -41,7 +40,7 @@
 git clone https://github.com/bravoivanagustin/gain-weighted-trees.git
 cd gain-weighted-trees
 uv sync               # instala Python 3.13 y las dependencias exactas de uv.lock
-uv run pytest         # tiene que dar 4117 tests en verde (~1 min)
+uv run pytest         # tiene que dar 4125 tests en verde (~1 min)
 uv run ruff check . && uv run ruff format --check .
 uv run python benchmarks/bench_fit.py   # tiempos contra sklearn (~1 min)
 ```
