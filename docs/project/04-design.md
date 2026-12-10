@@ -183,7 +183,7 @@ Pregunta secundaria; entra confirmatoria por decisión del usuario (0022).
 - Analysis code: `analysis/forest_decomposition.py` y `analysis/compare_methods.py` (`test_h31`, `verdict_h31`); la calibración del control es `experiments/calibrate_top_p.py`.
 
 ## Multiple comparisons
-Hay tres tests confirmatorios: los Wilcoxon de H1.1 (r), de H1.2 (Δρ) y de H3.1 (Δρ de la variante). Responden a la misma pregunta Q1, así que forman una familia y se corrigen con Holm a α = 0.05: el p menor se compara con 0.025 y el otro con 0.05. H3.1 responde a otra pregunta (Q3) y forma su propia familia de un test, con α = 0.05 (0022). Los intervalos de confianza son al 95 % sin ajustar y se usan solo en las condiciones de las reglas que no son el test. Las comparaciones contra cada competidor por separado (secundarias de H1.2) son descriptivas y no se corrigen.
+Hay tres tests confirmatorios: los Wilcoxon de H1.1 (r), de H1.2 (Δρ) y de H3.1 (Δρ de la variante). Los de H1.1 y H1.2 responden a la misma pregunta Q1, así que forman una familia y se corrigen con Holm a α = 0.05: el p menor se compara con 0.025 y el otro con 0.05. H3.1 responde a otra pregunta (Q3) y forma su propia familia de un test, con α = 0.05 (0022). Los intervalos de confianza son al 95 % sin ajustar y se usan solo en las condiciones de las reglas que no son el test. Las comparaciones contra cada competidor por separado (secundarias de H1.2) son descriptivas y no se corrigen.
 
 ## Planned exploratory analyses
 - Todo lo anterior también en los 10 datasets de desarrollo, reportado aparte (control (c)).
