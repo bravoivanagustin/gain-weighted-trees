@@ -1,0 +1,24 @@
+{
+  "id": "E009",
+  "title": "RF and family on dev with validation accuracy (H1.1 per-dataset selection, 0023)",
+  "hypothesis": "H1.1",
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "split is dev, not test",
+    "04-design.md not frozen",
+    "no design-v* git tag"
+  ],
+  "started": "2026-12-09T19:50:10",
+  "commit": "1230d31",
+  "dirty": false,
+  "design_tag": null,
+  "config": "experiments/configs/mechanism_dev_val.json",
+  "config_sha256": "5bb864c8fc09c50b32ab8d29a244033652048ab68f92d2aacaa6aaf8573e9640",
+  "seeds": "0-19",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_dev_val.json runs/E009 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm (proceso B)",
+  "allow_test_reason": null,
+  "closed": "2026-12-10T08:06:48",
+  "status": "completed",
+  "verdict": null
+}

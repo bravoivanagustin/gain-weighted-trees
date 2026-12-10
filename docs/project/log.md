@@ -140,3 +140,17 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: 14 dev units x 3 top-p control configs, 0 errors. Coverage: the control's rho range is narrow (e.g. pendigits 0.0071-0.0089 vs local maxima 0.0053-0.0140); shared range with the local maxima front is 8-27% of its error range, >= 10% in 12/14 units (kc2: the three points collapse to one, no overlap; twonorm 8%). H3.1 machinery run descriptively on dev (E005+E006+E008): LM-flat HL -0.00024 [-0.00144, +0.00035], 7/14 wins, p=0.27; LM-control HL +0.00028 over 12 units (ringnorm -0.00114, threenorm -0.00005, pc4 -0.00381; most real units slightly positive). Applied literally to dev, the rule would read refuted (control condition).
 - Interpretation: Exploratory. The control covers the high-T zone where truncation matters and meets the 10% overlap rule in most units, so it is usable as designed. On dev data the local maxima filter is matched by a plain top-p truncation on real datasets; only ringnorm/threenorm show an advantage over the matched control.
 - Next: Keep the control as planned (no grid change after seeing this); user reviews rules and freezes the design.
+
+## 2026-12-10 E009 — RF and family on dev with validation accuracy (H1.1 per-dataset selection, 0023)
+- Hypothesis: H1.1
+- Kind: exploratory (split is dev, not test; 04-design.md not frozen; no design-v* git tag)
+- Split: dev
+- Commit: 1230d31
+- Config: experiments/configs/mechanism_dev_val.json (sha256 5bb864c8fc09)
+- Seeds: 0-19
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_dev_val.json runs/E009 --unit first-order-theorem-proving --unit phoneme --unit mfeat-zernike --unit pc4 --unit kc2 --unit twonorm --unit threenorm (proceso A) | ... --unit pendigits --unit mfeat-fourier --unit segment --unit diabetes --unit wdbc --unit waveform --unit ringnorm (proceso B)`
+- Outputs: runs/E009/
+- Status: completed
+- Result: Dev, 14 units, choice per unit by val_acc (0023). r<0 in 13/14 (HL r -13.7 %, Wilcoxon p=0.013; real units HL -13 %, p=0.002). a mixed: HL +0.04 pp (p=0.55); real +0.18 pp (p=0.31). ringnorm: r +70 %, a -2.37 pp (RF mf=1 wins). Family picks max T 0.03-1 (top_p 0.9 in 5 units); pc4 picks weight T=0.001.
+- Interpretation: Exploratory. With per-unit selection the chosen family member is no longer ~RF: lower forest variance at similar accuracy in most real units. Not evidence for H1.1; only shows the rule is not degenerate on dev.
+- Next: User reviews decision rules and freezes design v1.0; then confirmatory run on held-out units.
