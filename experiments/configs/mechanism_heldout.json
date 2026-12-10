@@ -1,0 +1,1 @@
+{"split": "heldout", "K": 20, "M": 100, "methods": ["rf", "extratrees", "dietterich", "multinomial", "family", "local_maxima", "top_p_control"]}

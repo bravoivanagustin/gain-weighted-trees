@@ -1,8 +1,8 @@
 ---
 doc: design
-status: active
-version: "0.4"
-updated: 2026-12-09
+status: frozen
+version: "1.0"
+updated: 2026-12-10
 ---
 
 # Experimental design

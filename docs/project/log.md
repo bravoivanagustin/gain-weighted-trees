@@ -154,3 +154,6 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 - Result: Dev, 14 units, choice per unit by val_acc (0023). r<0 in 13/14 (HL r -13.7 %, Wilcoxon p=0.013; real units HL -13 %, p=0.002). a mixed: HL +0.04 pp (p=0.55); real +0.18 pp (p=0.31). ringnorm: r +70 %, a -2.37 pp (RF mf=1 wins). Family picks max T 0.03-1 (top_p 0.9 in 5 units); pc4 picks weight T=0.001.
 - Interpretation: Exploratory. With per-unit selection the chosen family member is no longer ~RF: lower forest variance at similar accuracy in most real units. Not evidence for H1.1; only shows the rule is not degenerate on dev.
 - Next: User reviews decision rules and freezes design v1.0; then confirmatory run on held-out units.
+
+## 2026-12-10 NOTE (experiment-design)
+Design frozen at v1.0 by the user after reviewing the decision rules of H1.1, H1.2 and H3.1 (tag design-v1.0). Confirmatory config: experiments/configs/mechanism_heldout.json (all seven methods, 19 held-out datasets + 4 synthetic units). Next: confirmatory run.
