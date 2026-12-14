@@ -23,12 +23,12 @@
 ## Próximo paso
 
 - **Datos congelados** (2026-12-03): 29 datasets de OpenML-CC18, 10 de desarrollo y 19 apartados (`docs/project/03-data.md`, `data/manifest.json`, decisión 0015).
-- **Diseño experimental activo, sin congelar** (`docs/project/04-design.md` v0.4, decisiones 0016, 0019–0023): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004; H3.1 (máximos locales) confirmatoria, con un control de top-p calibrado en E007 y revisado en E008. H1.1 elige la configuración por dataset con validación en el resto del pool (0023). Pilotos de desarrollo: E005 y E009 (Q1), E006–E008 (Q3). El dry run del análisis pasa.
+- **Diseño experimental congelado** (2026-12-10, tag `design-v1.0`; `docs/project/04-design.md` v1.1 con el desvío DEV01, decisiones 0016, 0019–0023): reglas sin mínimos efectos, solo la dirección pre-registrada y el tamaño con IC; δ = 0.5 pp fijo; grilla de la familia desde los pilotos E002–E004; H3.1 (máximos locales) confirmatoria, con un control de top-p calibrado en E007 y revisado en E008. H1.1 elige la configuración por dataset con validación en el resto del pool (0023). Pilotos de desarrollo: E005 y E009 (Q1), E006–E008 (Q3). El dry run del análisis pasa.
 - **Fase 3 terminada** (2026-12-03, CI en verde): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018).
 - **Fase 4 empezada** (2026-12-04): runner del protocolo (`experiments/mechanism.py`), generadores sintéticos verificados contra los errores de Bayes de R20 (`experiments/synthetic.py`) y figuras (`analysis/plot_mechanism.py`).
 
-1. Diseño congelado (v1.0, tag `design-v1.0`) y corrida confirmatoria hecha (E010–E012, `docs/project/log.md`): H1.1 inconclusive, H1.2 refuted, H3.1 refuted.
-2. Revisión de resultados (`results-review`) y escritura.
+1. Diseño congelado (v1.0, tag `design-v1.0`) y corrida confirmatoria hecha (E010–E012, `docs/project/log.md`): H1.1 inconclusive, H1.2 refuted, H3.1 refuted. La revisión (`docs/project/reviews/review-2026-12-14.md`) encontró un bug en cómo se juntan los dos mfeat; con el arreglo (DEV01, E013, exploratorio) H1.1 da supported y H3.1 inconclusive.
+2. Discutir los hallazgos #2 y #3 de la revisión y escribir.
 
 ## Pendientes de ingeniería que no son de la fase actual
 
