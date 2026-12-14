@@ -1,0 +1,23 @@
+{
+  "id": "E013",
+  "title": "Corrected re-analysis of the confirmatory run (DEV01, mfeat averaged per dataset)",
+  "hypothesis": "H1.1",
+  "split": "test",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py",
+    "H1.1 already has a confirmatory run"
+  ],
+  "started": "2026-12-14T13:51:58",
+  "commit": "439e2ed",
+  "dirty": false,
+  "design_tag": "design-v1.0",
+  "config": "experiments/configs/mechanism_heldout.json",
+  "config_sha256": "f67188b4b7993700e00e8f9b9513143f8a6d8a724006b7638be3f37dae9176e8",
+  "seeds": null,
+  "command": "uv run python analysis/compare_methods.py runs/E010/summary/*.csv; sensitivity with MERGED empty (23 units)",
+  "allow_test_reason": "Re-analysis of the existing confirmatory outputs (runs/E010) after the review fix DEV01; no new training",
+  "closed": "2026-12-14T13:51:58",
+  "status": "completed",
+  "verdict": null
+}

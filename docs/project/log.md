@@ -205,3 +205,22 @@ Design frozen at v1.0 by the user after reviewing the decision rules of H1.1, H1
 
 ## 2026-12-14 NOTE (results-review)
 Review of the confirmatory runs: docs/project/reviews/review-2026-12-14.md. 1 critical, 2 major, 7 minor. Critical: the mfeat merge in analysis/compare_methods.py mixes configurations of different datasets; with the two mfeat datasets averaged as the design says, H1.1 gives p = 0.0078 (supported) instead of the logged inconclusive (E010). User responses pending.
+
+## 2026-12-14 E013 — Corrected re-analysis of the confirmatory run (DEV01, mfeat averaged per dataset)
+- Hypothesis: H1.1
+- Kind: exploratory (analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py; H1.1 already has a confirmatory run)
+- Split: test (test touched: Re-analysis of the existing confirmatory outputs (runs/E010) after the review fix DEV01; no new training)
+- Commit: 439e2ed
+- Config: experiments/configs/mechanism_heldout.json (sha256 f67188b4b799)
+- Command: `uv run python analysis/compare_methods.py runs/E010/summary/*.csv; sensitivity with MERGED empty (23 units)`
+- Outputs: runs/E013/
+- Status: completed
+- Result: Corrected code, 22 units: H1.1 p=0.0078 (< Holm 0.025), r HL -8.6 % [-15.3, -2.6], a HL +0.09 pp [-0.06, +0.29], joint wins 18 -> supported. H1.2 Delta-rho HL +0.001 [+0.001, +0.002], wins 1/21, multinomial +0.001 -> refuted. H3.1 p=0.716, HL +0.0001 [-0.0005, +0.0010], control HL -0.0002 (15 units) -> inconclusive. Sensitivity, mfeat not averaged (23 units): same three verdicts (H1.1 p=0.0056).
+- Interpretation: Exploratory (deviation DEV01 decided after seeing E010-E012). Under every implementation faithful to the frozen design text, H1.1 comes out supported; the logged inconclusive is due to the merge bug. H1.2 refuted robustly. H3.1 flips between refuted and inconclusive on a control estimate of about 0.
+- Next: Discuss review findings #2 and #3 with the user; write up reporting both the tagged-code and the corrected verdicts.
+
+## 2026-12-14 NOTE E010 correction
+E010 (H1.1, inconclusive) was computed with an analysis bug: the mfeat pair was merged row by row by configuration label, mixing an RF configuration that exists only in mfeat-karhunen (review-2026-12-14 #1, DEV01). The corrected re-analysis E013 (exploratory) gives supported (p = 0.0078). The confirmatory record stays E010; both are reported.
+
+## 2026-12-14 NOTE E012 correction
+With the corrected mfeat aggregation (E013), H3.1 gives inconclusive instead of refuted: the control HL changes from +0.0002 to -0.0002. The outputs of E011 and E012 are in runs/E010, not in runs/E011 and runs/E012 (review #10).
