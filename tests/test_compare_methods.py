@@ -78,3 +78,36 @@ def test_a_gap_between_competitor_fronts_is_not_shared_range():
         np.r_[fam(e1) - np.interp(e1, a[:, 0], a[:, 1]), fam(e2) - np.interp(e2, b[:, 0], b[:, 1])]
     )
     assert abs(d - want) < 0.01
+
+
+def test_merged_pair_averages_per_dataset_values_not_rows():
+    # RF's mf labels depend on d: mf=8 exists only in karhunen and is its best on
+    # validation. The merged unit must be the mean of each dataset's own r and a.
+    rows = [
+        row("mfeat-karhunen", "family", "T=1", 0.95, V_M=0.9, forest_acc=0.95),
+        row("mfeat-karhunen", "rf", "mf=1", 0.90, V_M=1.0, forest_acc=0.90),
+        row("mfeat-karhunen", "rf", "mf=8", 0.96, V_M=1.0, forest_acc=0.96),
+        row("mfeat-morphological", "family", "T=1", 0.70, V_M=0.8, forest_acc=0.70),
+        row("mfeat-morphological", "rf", "mf=1", 0.70, V_M=1.0, forest_acc=0.70),
+    ]
+    rows += [row("other", m, "c", 0.9) for m in ("family", "rf")]
+    res = compare_methods.test_h11(rows)
+    assert res["n_units"] == 2
+    assert res["chosen"]["mfeat-karhunen"] == ("T=1", "mf=8")
+    # karhunen r = -0.1, a = -0.01; morphological r = -0.2, a = 0; other r = a = 0
+    assert sorted(
+        compare_methods.merge_values(
+            {"mfeat-karhunen": -0.1, "mfeat-morphological": -0.2, "x": 0.0}
+        ).items()
+    ) == [
+        ("mfeat", pytest.approx(-0.15)),
+        ("x", 0.0),
+    ]
+    assert res["r"][0] == pytest.approx((-0.15 + 0.0) / 2)
+
+
+def test_merged_pair_without_overlap_in_one_dataset_keeps_the_other():
+    values = {"mfeat-karhunen": float("nan"), "mfeat-morphological": 0.002, "x": float("nan")}
+    merged = compare_methods.merge_values(values)
+    assert merged["mfeat"] == pytest.approx(0.002)
+    assert np.isnan(merged["x"])

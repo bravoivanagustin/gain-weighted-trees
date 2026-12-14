@@ -9,8 +9,10 @@ development units, the tests on the evaluation units and the verdict of each rul
     uv run python analysis/compare_methods.py --self-test   # dry run, synthetic units
 
 SUMMARY.csv columns: unit, split (dev | eval), method (rf | extratrees | dietterich |
-multinomial | family | local_maxima | top_p_control), config, V_M, rho, tree_brier, forest_acc. Units listed in
-MERGED are averaged into one before testing (03-data F06).
+multinomial | family | local_maxima | top_p_control), config, V_M, rho, tree_brier, forest_acc. The
+datasets of a group in MERGED form one unit whose value is the mean of theirs (03-data F06):
+each dataset is analysed on its own (choices, fronts, Delta-rho) and the per-dataset values
+are averaged, never the rows, whose configurations differ between datasets.
 """
 
 import argparse
@@ -45,20 +47,20 @@ def read_rows(path):
     return rows
 
 
-def merge_units(rows, merged=MERGED):
-    """Average the units of each group in ``merged`` into one unit, per (method, config)."""
+def merge_values(values, merged=MERGED):
+    """{dataset: value} -> {unit: value}. The datasets of a group in ``merged`` become one
+    unit with the mean of their non-NaN values (NaN if all are NaN, e.g. no overlap in any).
+
+    Values, not rows, are averaged: RF's ``mf`` labels depend on d, so a row-wise merge by
+    label would mix configurations that exist in only one dataset (review 2026-12-14, #1)."""
     member = {u: name for name, units in merged.items() for u in units}
-    out, groups = [], defaultdict(list)
-    for r in rows:
-        if r["unit"] in member:
-            groups[(member[r["unit"]], r["split"], r["method"], r["config"])].append(r)
-        else:
-            out.append(r)
-    for (unit, split, method, config), rs in groups.items():
-        row = {"unit": unit, "split": split, "method": method, "config": config}
-        row.update({k: float(np.mean([r[k] for r in rs])) for k in NUMERIC})
-        out.append(row)
-    return out
+    groups = defaultdict(list)
+    for name, v in values.items():
+        groups[member.get(name, name)].append(v)
+    return {
+        u: float("nan") if np.all(np.isnan(vs)) else float(np.nanmean(vs))
+        for u, vs in groups.items()
+    }
 
 
 def index(rows):
@@ -121,10 +123,12 @@ def test_h11(ev):
     """G* and R* chosen per unit on validation; r and a measured on test."""
     units = index(ev)
     chosen = {name: (choose(u, "family"), choose(u, "rf")) for name, u in units.items()}
-    g = [units[n][("family", c[0])] for n, c in chosen.items()]
-    r = [units[n][("rf", c[1])] for n, c in chosen.items()]
-    ratio = np.array([a["V_M"] / b["V_M"] - 1 for a, b in zip(g, r, strict=True)])
-    acc = np.array([a["forest_acc"] - b["forest_acc"] for a, b in zip(g, r, strict=True)])
+    g = {n: units[n][("family", c[0])] for n, c in chosen.items()}
+    r = {n: units[n][("rf", c[1])] for n, c in chosen.items()}
+    ratio = np.array(list(merge_values({n: g[n]["V_M"] / r[n]["V_M"] - 1 for n in g}).values()))
+    acc = np.array(
+        list(merge_values({n: g[n]["forest_acc"] - r[n]["forest_acc"] for n in g}).values())
+    )
     return {
         "n_units": len(ratio),
         "chosen": chosen,
@@ -198,20 +202,26 @@ def unit_fronts(unit):
     return {m: pareto_front(p) for m, p in by_method.items()}
 
 
+def overlapping(d, frac):
+    """Delta-rho if the shared range is at least MIN_OVERLAP_FRACTION, else NaN."""
+    return d if frac >= MIN_OVERLAP_FRACTION else float("nan")
+
+
+def split_overlap(values):
+    """{unit: Delta-rho or NaN} -> (array of the units with overlap, names without)."""
+    no_overlap = [u for u, v in values.items() if np.isnan(v)]
+    return np.array([v for v in values.values() if not np.isnan(v)]), no_overlap
+
+
 def test_h12(ev):
-    deltas, per_comp, no_overlap = [], defaultdict(list), []
+    total, per_comp = {}, defaultdict(dict)
     for name, unit in index(ev).items():
         fronts = unit_fronts(unit)
-        d, frac = delta_rho(fronts["family"], [fronts[c] for c in COMPETITORS])
-        if np.isnan(d) or frac < MIN_OVERLAP_FRACTION:
-            no_overlap.append(name)
-        else:
-            deltas.append(d)
+        total[name] = overlapping(*delta_rho(fronts["family"], [fronts[c] for c in COMPETITORS]))
         for c in COMPETITORS:
-            dc, fc = delta_rho(fronts["family"], [fronts[c]])
-            if not np.isnan(dc) and fc >= MIN_OVERLAP_FRACTION:
-                per_comp[c].append(dc)
-    deltas = np.array(deltas)
+            per_comp[c][name] = overlapping(*delta_rho(fronts["family"], [fronts[c]]))
+    deltas, no_overlap = split_overlap(merge_values(total))
+    per_comp = {c: split_overlap(merge_values(v))[0] for c, v in per_comp.items()}
     return {
         "n_overlap": len(deltas),
         "no_overlap": no_overlap,
@@ -219,7 +229,7 @@ def test_h12(ev):
         "delta": hl_ci(deltas) if len(deltas) else (np.nan, np.nan, np.nan),
         "wins": int(np.sum(deltas < 0)),
         "per_competitor": {
-            c: hodges_lehmann(v) if v else float("nan") for c, v in per_comp.items()
+            c: hodges_lehmann(v) if len(v) else float("nan") for c, v in per_comp.items()
         },
     }
 
@@ -244,29 +254,24 @@ def test_h31(ev):
     """Local maxima front against the flat family's (test) and against the front of the
     top-p control, the flat draw truncated to as many candidates (competing explanation,
     0022), over the range they share."""
-    deltas, ctrl, no_overlap = [], [], []
+    total, control_d = {}, {}
     for name, unit in index(ev).items():
         fronts = unit_fronts(unit)
         missing = {"local_maxima", "family", "top_p_control"} - set(fronts)
         if missing:
             raise ValueError(f"{name}: H3.1 needs rows of {sorted(missing)}")
         lm, flat, control = fronts["local_maxima"], fronts["family"], fronts["top_p_control"]
-        d, frac = delta_rho(lm, [flat])
-        if np.isnan(d) or frac < MIN_OVERLAP_FRACTION:
-            no_overlap.append(name)
-        else:
-            deltas.append(d)
-        dc, fc = delta_rho(lm, [control])
-        if not np.isnan(dc) and fc >= MIN_OVERLAP_FRACTION:
-            ctrl.append(dc)
-    deltas = np.array(deltas)
+        total[name] = overlapping(*delta_rho(lm, [flat]))
+        control_d[name] = overlapping(*delta_rho(lm, [control]))
+    deltas, no_overlap = split_overlap(merge_values(total))
+    ctrl, _ = split_overlap(merge_values(control_d))
     return {
         "n_overlap": len(deltas),
         "no_overlap": no_overlap,
         "p": one_sided_wilcoxon(deltas) if len(deltas) else 1.0,
         "delta": hl_ci(deltas) if len(deltas) else (np.nan, np.nan, np.nan),
         "wins": int(np.sum(deltas < 0)),
-        "control": hodges_lehmann(ctrl) if ctrl else float("nan"),
+        "control": hodges_lehmann(ctrl) if len(ctrl) else float("nan"),
         "n_control": len(ctrl),
     }
 
@@ -285,7 +290,6 @@ def verdict_h31(res, significant):
 
 
 def analyze(rows):
-    rows = merge_units(rows)
     ev = [r for r in rows if r["split"] == "eval"]
     h11, h12 = test_h11(ev), test_h12(ev)
     thresholds = holm({"H1.1": h11["p"], "H1.2": h12["p"]})
@@ -311,7 +315,7 @@ def analyze(rows):
 def report(out):
     h11, h12 = out["H1.1"], out["H1.2"]
     picks = defaultdict(int)
-    for g, _ in h11["chosen"].values():
+    for g, _ in h11["chosen"].values():  # per dataset
         picks[g] += 1
     print(f"family chosen on validation (configs: units): {dict(sorted(picks.items()))}")
     print(
@@ -351,7 +355,7 @@ def dev_report(rows):
     without validation accuracies), whether the family's rho range covers the
     competitors' (the grids must cover the curves) and H1.2's Delta-rho.
     """
-    dev = [r for r in merge_units(rows) if r["split"] == "dev"]
+    dev = [r for r in rows if r["split"] == "dev"]
     print(
         f"{'unit':<28} {'family*':<22} {'RF*':<6} {'r':>7} {'a pp':>6}  {'family rho':>15}  "
         f"{'others rho':>15}  {'delta rho':>9} {'overlap':>7}"

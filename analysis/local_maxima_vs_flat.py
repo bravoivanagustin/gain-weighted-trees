@@ -17,14 +17,13 @@ from compare_methods import (
     delta_rho,
     hodges_lehmann,
     index,
-    merge_units,
     read_rows,
     unit_fronts,
 )
 
 
 def main(paths):
-    rows = merge_units([r for p in paths for r in read_rows(p)])
+    rows = [r for p in paths for r in read_rows(p)]  # dev only: no merged pair
     by_unit = index(rows)
     print(
         f"{'unit':<28} {'dRho LM-flat':>12} {'ovl':>5} {'rel':>6}  {'dRho LM-comp':>12} "

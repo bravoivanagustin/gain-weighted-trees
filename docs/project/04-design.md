@@ -1,8 +1,8 @@
 ---
 doc: design
 status: frozen
-version: "1.0"
-updated: 2026-12-10
+version: "1.1"
+updated: 2026-12-14
 ---
 
 # Experimental design
@@ -194,3 +194,9 @@ Hay tres tests confirmatorios: los Wilcoxon de H1.1 (r), de H1.2 (Δρ) y de H3.
 - La idea de T creciente con la profundidad (crónica, 2026-12-02), solo si la escala `weight` sale bien.
 
 ## Deviations
+
+### DEV01 — 2026-12-14 — The mfeat unit averages per-dataset values, not rows
+- Changes: the analysis code of H1.1, H1.2 and H3.1 (`analysis/compare_methods.py`: `merge_units` replaced by `merge_values`). The design text does not change ("La unidad mfeat es el promedio de sus dos datasets").
+- Why: the tagged code averaged mfeat-karhunen and mfeat-morphological row by row, by configuration label. RF's `mf` labels depend on d, so a label that existed in only one dataset (`mf=8`, karhunen only) entered the merged unit unaveraged and was chosen as R*. Each dataset is now analysed on its own (choices, fronts, Δρ), and the mfeat unit takes the mean of the two values, with NaN (no overlap) ignored when the other dataset has a value. Found by the results review (`reviews/review-2026-12-14.md`, #1).
+- Seen before deciding: yes. E010–E012 (confirmatory) were computed with the tagged code; the bug was found when the review recomputed them.
+- Consequence: the confirmatory verdicts stay those of the tagged code (E010 inconclusive, E011 refuted, E012 refuted). The corrected analysis (E013) is **exploratory**: H1.1 supported (p = 0.0078), H1.2 refuted, H3.1 inconclusive. Both are reported.
