@@ -202,3 +202,6 @@ Design frozen at v1.0 by the user after reviewing the decision rules of H1.1, H1
 - Verdict: refuted
 - Interpretation: Refuted by condition 2 only: the calibrated top-p control does as well (HL >= 0). Condition 1 does not hold. Effect sizes are near zero, consistent with dev (E006): local maxima add nothing beyond an equivalent tail cut.
 - Next: results-review; report as null/refuted for Q3.
+
+## 2026-12-14 NOTE (results-review)
+Review of the confirmatory runs: docs/project/reviews/review-2026-12-14.md. 1 critical, 2 major, 7 minor. Critical: the mfeat merge in analysis/compare_methods.py mixes configurations of different datasets; with the two mfeat datasets averaged as the design says, H1.1 gives p = 0.0078 (supported) instead of the logged inconclusive (E010). User responses pending.
