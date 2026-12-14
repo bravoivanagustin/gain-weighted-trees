@@ -157,3 +157,48 @@ En el resultado de E002, la baja de ρ̄ con T = 0.1 (max) frente a RF ⌈√d�
 
 ## 2026-12-10 NOTE (experiment-design)
 Design frozen at v1.0 by the user after reviewing the decision rules of H1.1, H1.2 and H3.1 (tag design-v1.0). Confirmatory config: experiments/configs/mechanism_heldout.json (all seven methods, 19 held-out datasets + 4 synthetic units). Next: confirmatory run.
+
+## 2026-12-14 E010 — Confirmatory run on held-out units (H1.1; outputs in runs/E010)
+- Hypothesis: H1.1
+- Kind: confirmatory
+- Split: test (test touched: Confirmatory evaluation after design freeze v1.0 (user approved 2026-12-10))
+- Commit: 8d74033
+- Config: experiments/configs/mechanism_heldout.json (sha256 f67188b4b799)
+- Seeds: L_k seeds 0-19, forest seeds 1000-1019, synthetic offset >= 10000
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_heldout.json runs/E010 --unit optdigits --unit satimage --unit letter --unit wilt --unit steel-plates-fault --unit pc3 --unit mfeat-morphological --unit pc1 --unit ringnorm --unit vehicle --unit banknote-authentication --unit blood-transfusion-service-center  (process A) and the same with --unit spambase --unit texture --unit numerai28.6 --unit mfeat-karhunen --unit kc1 --unit analcatdata_authorship --unit qsar-biodeg --unit twonorm --unit threenorm --unit waveform --unit climate-model-simulation-crashes  (process B); analysis: uv run python analysis/compare_methods.py runs/E010/summary/*.csv`
+- Outputs: runs/E010/
+- Status: completed
+- Result: 22 units. Wilcoxon r p=0.0427 > Holm 0.025. r HL -6.9 % [-14.9, +1.0]; a HL +0.07 pp [-0.14, +0.26]; r<0 and a>-delta jointly in 17/22. Family chosen: max T 0.03-2 (top_p 0.9 in 5), weight T=0.01 in 1.
+- Verdict: inconclusive
+- Interpretation: Rule applied literally: not supported (p above Holm threshold), not refuted (a CI above -0.5 pp, r CI lower bound below 0). Direction favours the family, with accuracy preserved, but the variance reduction is not established.
+- Next: results-review of E010-E012; write up.
+
+## 2026-12-14 E011 — Confirmatory run on held-out units (H1.2; outputs in runs/E010)
+- Hypothesis: H1.2
+- Kind: confirmatory
+- Split: test (test touched: Confirmatory evaluation after design freeze v1.0 (user approved 2026-12-10))
+- Commit: 8d74033
+- Config: experiments/configs/mechanism_heldout.json (sha256 f67188b4b799)
+- Seeds: L_k seeds 0-19, forest seeds 1000-1019, synthetic offset >= 10000
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_heldout.json runs/E010 --unit optdigits --unit satimage --unit letter --unit wilt --unit steel-plates-fault --unit pc3 --unit mfeat-morphological --unit pc1 --unit ringnorm --unit vehicle --unit banknote-authentication --unit blood-transfusion-service-center  (process A) and the same with --unit spambase --unit texture --unit numerai28.6 --unit mfeat-karhunen --unit kc1 --unit analcatdata_authorship --unit qsar-biodeg --unit twonorm --unit threenorm --unit waveform --unit climate-model-simulation-crashes  (process B); analysis: uv run python analysis/compare_methods.py runs/E010/summary/*.csv`
+- Outputs: runs/E011/
+- Status: completed
+- Result: 21 units with overlap (kc1 without). Wilcoxon p=1. Delta-rho HL +0.002 [+0.001, +0.004]; family below the competitor frontier in 0/21. Per competitor HL: rf -0.001, extratrees -0.001, dietterich +0.000, multinomial +0.001. Outputs in runs/E010.
+- Verdict: refuted
+- Interpretation: Refuted by condition 1 (CI lower bound > 0): at equal tree error the family's trees are more correlated than the best competitor's. Condition 2 also holds (Multinomial RF HL >= 0). Against RF or ExtraTrees alone the family is slightly lower (descriptive).
+- Next: results-review; write up the negative result for Q1 mechanism.
+
+## 2026-12-14 E012 — Confirmatory run on held-out units (H3.1; outputs in runs/E010)
+- Hypothesis: H3.1
+- Kind: confirmatory
+- Split: test (test touched: Confirmatory evaluation after design freeze v1.0 (user approved 2026-12-10))
+- Commit: 8d74033
+- Config: experiments/configs/mechanism_heldout.json (sha256 f67188b4b799)
+- Seeds: L_k seeds 0-19, forest seeds 1000-1019, synthetic offset >= 10000
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_heldout.json runs/E010 --unit optdigits --unit satimage --unit letter --unit wilt --unit steel-plates-fault --unit pc3 --unit mfeat-morphological --unit pc1 --unit ringnorm --unit vehicle --unit banknote-authentication --unit blood-transfusion-service-center  (process A) and the same with --unit spambase --unit texture --unit numerai28.6 --unit mfeat-karhunen --unit kc1 --unit analcatdata_authorship --unit qsar-biodeg --unit twonorm --unit threenorm --unit waveform --unit climate-model-simulation-crashes  (process B); analysis: uv run python analysis/compare_methods.py runs/E010/summary/*.csv`
+- Outputs: runs/E012/
+- Status: completed
+- Result: 19 units with overlap (without climate-model-simulation-crashes, pc1, pc3). Wilcoxon p=0.742. Delta-rho LM-flat HL +0.0003 [-0.0004, +0.0014], LM below in 8/19. LM vs top-p control HL +0.0002 (15 units). Outputs in runs/E010.
+- Verdict: refuted
+- Interpretation: Refuted by condition 2 only: the calibrated top-p control does as well (HL >= 0). Condition 1 does not hold. Effect sizes are near zero, consistent with dev (E006): local maxima add nothing beyond an equivalent tail cut.
+- Next: results-review; report as null/refuted for Q3.

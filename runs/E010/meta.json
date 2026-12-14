@@ -1,0 +1,20 @@
+{
+  "id": "E010",
+  "title": "Confirmatory run on held-out units (H1.1; outputs in runs/E010)",
+  "hypothesis": "H1.1",
+  "split": "test",
+  "kind": "confirmatory",
+  "kind_reasons": [],
+  "started": "2026-12-10T20:01:54",
+  "commit": "8d74033",
+  "dirty": false,
+  "design_tag": "design-v1.0",
+  "config": "experiments/configs/mechanism_heldout.json",
+  "config_sha256": "f67188b4b7993700e00e8f9b9513143f8a6d8a724006b7638be3f37dae9176e8",
+  "seeds": "L_k seeds 0-19, forest seeds 1000-1019, synthetic offset >= 10000",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_heldout.json runs/E010 --unit optdigits --unit satimage --unit letter --unit wilt --unit steel-plates-fault --unit pc3 --unit mfeat-morphological --unit pc1 --unit ringnorm --unit vehicle --unit banknote-authentication --unit blood-transfusion-service-center  (process A) and the same with --unit spambase --unit texture --unit numerai28.6 --unit mfeat-karhunen --unit kc1 --unit analcatdata_authorship --unit qsar-biodeg --unit twonorm --unit threenorm --unit waveform --unit climate-model-simulation-crashes  (process B); analysis: uv run python analysis/compare_methods.py runs/E010/summary/*.csv",
+  "allow_test_reason": "Confirmatory evaluation after design freeze v1.0 (user approved 2026-12-10)",
+  "closed": "2026-12-14T12:46:04",
+  "status": "completed",
+  "verdict": "inconclusive"
+}
