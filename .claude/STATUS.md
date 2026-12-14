@@ -1,6 +1,6 @@
 # Estado del proyecto (para retomar)
 
-Última actualización: 2026-12-10. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
+Última actualización: 2026-12-14. Solo dice dónde estamos y qué sigue; el historial está en git, en `docs/project/chronicle.md` y en `docs/decisions/`. Actualizarlo cuando cambia el próximo paso, no en cada sesión.
 
 ## Dónde está cada cosa
 
@@ -27,8 +27,8 @@
 - **Fase 3 terminada** (2026-12-03, CI en verde): `gwtree.RandomForestClassifier` con `tree_proba`; con T = 0 reproduce a RF de sklearn en distribución (`uv run pytest -m control`, ~20 min; decisiones 0017–0018).
 - **Fase 4 empezada** (2026-12-04): runner del protocolo (`experiments/mechanism.py`), generadores sintéticos verificados contra los errores de Bayes de R20 (`experiments/synthetic.py`) y figuras (`analysis/plot_mechanism.py`).
 
-1. El usuario revisa las reglas y congela el diseño (tag `design-v1.0`).
-2. Corrida confirmatoria en los 19 apartados (~40 h con 2 núcleos).
+1. Diseño congelado (v1.0, tag `design-v1.0`) y corrida confirmatoria hecha (E010–E012, `docs/project/log.md`): H1.1 inconclusive, H1.2 refuted, H3.1 refuted.
+2. Revisión de resultados (`results-review`) y escritura.
 
 ## Pendientes de ingeniería que no son de la fase actual
 
