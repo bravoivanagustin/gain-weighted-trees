@@ -224,3 +224,6 @@ E010 (H1.1, inconclusive) was computed with an analysis bug: the mfeat pair was 
 
 ## 2026-12-14 NOTE E012 correction
 With the corrected mfeat aggregation (E013), H3.1 gives inconclusive instead of refuted: the control HL changes from +0.0002 to -0.0002. The outputs of E011 and E012 are in runs/E010, not in runs/E011 and runs/E012 (review #10).
+
+## 2026-12-15 NOTE E012 interpretation
+As agreed in review-2026-12-14 #2, the interpretation of E012 ("local maxima add nothing beyond an equivalent tail cut") overstates the result: the design has no equivalence margin. The reading is "no detectable difference from the flat draw or from the matched top-p control". The verdict is refuted by the literal rule with the tagged code and inconclusive with DEV01 (E013).
