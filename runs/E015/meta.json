@@ -1,0 +1,23 @@
+{
+  "id": "E015",
+  "title": "Planned exploratory analyses: tree size control (b), Kohavi-Wolpert variance, Q3 by d, dev counterpart (c)",
+  "hypothesis": null,
+  "split": "test",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py, analysis/secondary_analyses.py"
+  ],
+  "started": "2026-12-16T23:04:42",
+  "commit": "5d3e0ef",
+  "dirty": false,
+  "design_tag": "design-v1.0",
+  "config": null,
+  "config_sha256": null,
+  "seeds": null,
+  "command": "uv run python analysis/secondary_analyses.py runs/E010; dev counterpart: compare_methods.analyze on runs/E005,E006,E008,E009 dev summaries",
+  "allow_test_reason": "Planned exploratory analyses of the existing confirmatory outputs (runs/E010); no new training",
+  "closed": "2026-12-16T23:04:43",
+  "status": "completed",
+  "verdict": null
+}

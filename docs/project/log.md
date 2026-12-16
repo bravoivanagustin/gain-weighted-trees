@@ -227,3 +227,15 @@ With the corrected mfeat aggregation (E013), H3.1 gives inconclusive instead of 
 
 ## 2026-12-15 NOTE E012 interpretation
 As agreed in review-2026-12-14 #2, the interpretation of E012 ("local maxima add nothing beyond an equivalent tail cut") overstates the result: the design has no equivalence margin. The reading is "no detectable difference from the flat draw or from the matched top-p control". The verdict is refuted by the literal rule with the tagged code and inconclusive with DEV01 (E013).
+
+## 2026-12-16 E015 — Planned exploratory analyses: tree size control (b), Kohavi-Wolpert variance, Q3 by d, dev counterpart (c)
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py, analysis/secondary_analyses.py)
+- Split: test (test touched: Planned exploratory analyses of the existing confirmatory outputs (runs/E010); no new training)
+- Commit: 5d3e0ef
+- Command: `uv run python analysis/secondary_analyses.py runs/E010; dev counterpart: compare_methods.analyze on runs/E005,E006,E008,E009 dev summaries`
+- Outputs: runs/E015/
+- Status: completed
+- Result: Control (b): G* grows larger trees than R* in 19/23 datasets; in the 4 where smaller (qsar-biodeg, ringnorm, spambase, vehicle), r > 0. Without them, r HL -12.3 % (p<1e-5). KW 0-1 variance G*/R*: HL -3.7 % [-9.2, -0.5], lower in 16/22, p=0.025. Q3: relative dRho vs d Spearman -0.27 (p=0.24, 20 datasets); synthetic ringnorm -13.5 %, threenorm -12.1 %, as in dev (E006). Dev counterpart (14 units, family choices from E009): H1.1 supported-pattern (p=0.0067, r HL -13.7 % [-22.7, -5.4], a +0.04 pp), H1.2 refuted-pattern, H3.1 null (p=0.27, control HL +0.0003).
+- Interpretation: Exploratory. The variance reduction of H1.1 is not explained by smaller trees (control b does not apply where the effect is): the family grows larger trees and still varies less. The KW 0-1 variance shows the same direction, smaller in size. Dev and held-out agree on all three hypotheses (control c). Q3 effect appears only in ringnorm and threenorm, replicated on fresh seeds; no clear trend with d.
+- Next: M=500 sensitivity (E014); then write up.
