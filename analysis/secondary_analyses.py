@@ -6,6 +6,8 @@ On the evaluation units, with the configurations G* and R* chosen as in H1.1:
   G* grows smaller trees, the only ones where control (b) applies;
 - Kohavi-Wolpert 0-1 variance (R21): per test point, 1/2 (1 - sum_c P(c|x)^2) with P the
   fraction of the K forests that predict class c, averaged over the test set, for G* and R*;
+- where the change of forest variance comes from: rho, sigma^2, tree error and forest Brier
+  of G* relative to R* (secondary metrics of H1.1);
 - Q3 by unit: Delta-rho of local maxima against the flat family, against d.
 
     uv run python analysis/secondary_analyses.py RUN_DIR            # e.g. runs/E010
@@ -29,6 +31,8 @@ from compare_methods import (
     unit_fronts,
 )
 from scipy.stats import spearmanr
+
+DECOMPOSITION = ("V_M", "rho", "sigma2", "v_L", "W", "tree_brier", "forest_brier")
 
 
 def safe(label):  # the runner's file name for a configuration (experiments/mechanism.py)
@@ -55,10 +59,13 @@ def main(run_dir):
         f"{'dataset':<34} {'G*':<24} {'R*':<6} {'leaves G/R':>12} {'r':>7} {'a pp':>6} {'KW r':>7}"
     )
     r, a, kw, smaller = {}, {}, {}, []
+    parts = {k: {} for k in DECOMPOSITION}
     for name, unit in sorted(units.items()):
         gc, rc = choose(unit, "family"), choose(unit, "rf")
         g, f = unit[("family", gc)], unit[("rf", rc)]
         r[name] = g["V_M"] / f["V_M"] - 1
+        for k in DECOMPOSITION:
+            parts[k][name] = float(g[k]) / float(f[k]) - 1
         a[name] = g["forest_acc"] - f["forest_acc"]
         kg = kw_variance(run_dir / "stats" / name / "family" / f"{safe(gc)}.npz")
         kr = kw_variance(run_dir / "stats" / name / "rf" / f"{safe(rc)}.npz")
@@ -85,6 +92,14 @@ def main(run_dir):
         f"KW 0-1 variance, G* relative to R* ({len(kwv)} units): HL {hl:+.3f} [{lo:+.3f}, {hi:+.3f}], "
         f"lower in {int(np.sum(kwv < 0))}; one-sided Wilcoxon p={one_sided_wilcoxon(kwv):.4g}"
     )
+
+    print("\nWhere the change comes from, G* relative to R* (units; HL [95 % CI], units lower):")
+    for k in DECOMPOSITION:
+        v = np.array(list(merge_values(parts[k]).values()))
+        hl, lo, hi = hl_ci(v)
+        print(
+            f"  {k:<13} HL {hl:+.3f} [{lo:+.3f}, {hi:+.3f}]  lower in {int(np.sum(v < 0))}/{len(v)}"
+        )
     av = np.array(list(merge_values(a).values()))
     rv = np.array(list(merge_values(r).values()))
     print(f"(H1.1 joint wins r<0 and a>-delta: {int(np.sum((rv < 0) & (av > -DELTA_ACC)))})")
