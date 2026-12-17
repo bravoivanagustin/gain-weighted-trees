@@ -1,0 +1,24 @@
+{
+  "id": "E014",
+  "title": "Sensitivity: M=500 on a dev subset (rho and sigma2 do not depend on M)",
+  "hypothesis": null,
+  "split": "dev",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "split is dev, not test",
+    "analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py"
+  ],
+  "started": "2026-12-16T23:03:18",
+  "commit": "105b284",
+  "dirty": false,
+  "design_tag": "design-v1.0",
+  "config": "experiments/configs/mechanism_dev_m500.json",
+  "config_sha256": "db9d887abf7ed23d87ddd239e487d56c089a83948f773cdfd6cab563d72cb98f",
+  "seeds": "L_k 0-19, forest 1000-1019",
+  "command": "uv run python experiments/mechanism.py experiments/configs/mechanism_dev_m500.json runs/E014 --unit kc2 --unit diabetes (A) / --unit wdbc --unit twonorm (B)",
+  "allow_test_reason": null,
+  "closed": "2026-12-17T01:50:09",
+  "status": "completed",
+  "verdict": null
+}

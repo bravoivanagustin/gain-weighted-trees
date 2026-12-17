@@ -239,3 +239,17 @@ As agreed in review-2026-12-14 #2, the interpretation of E012 ("local maxima add
 - Result: Control (b): G* grows larger trees than R* in 19/23 datasets; in the 4 where smaller (qsar-biodeg, ringnorm, spambase, vehicle), r > 0. Without them, r HL -12.3 % (p<1e-5). KW 0-1 variance G*/R*: HL -3.7 % [-9.2, -0.5], lower in 16/22, p=0.025. Q3: relative dRho vs d Spearman -0.27 (p=0.24, 20 datasets); synthetic ringnorm -13.5 %, threenorm -12.1 %, as in dev (E006). Dev counterpart (14 units, family choices from E009): H1.1 supported-pattern (p=0.0067, r HL -13.7 % [-22.7, -5.4], a +0.04 pp), H1.2 refuted-pattern, H3.1 null (p=0.27, control HL +0.0003).
 - Interpretation: Exploratory. The variance reduction of H1.1 is not explained by smaller trees (control b does not apply where the effect is): the family grows larger trees and still varies less. The KW 0-1 variance shows the same direction, smaller in size. Dev and held-out agree on all three hypotheses (control c). Q3 effect appears only in ringnorm and threenorm, replicated on fresh seeds; no clear trend with d.
 - Next: M=500 sensitivity (E014); then write up.
+
+## 2026-12-17 E014 — Sensitivity: M=500 on a dev subset (rho and sigma2 do not depend on M)
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; split is dev, not test; analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py)
+- Split: dev
+- Commit: 105b284
+- Config: experiments/configs/mechanism_dev_m500.json (sha256 db9d887abf7e)
+- Seeds: L_k 0-19, forest 1000-1019
+- Command: `uv run python experiments/mechanism.py experiments/configs/mechanism_dev_m500.json runs/E014 --unit kc2 --unit diabetes (A) / --unit wdbc --unit twonorm (B)`
+- Outputs: runs/E014/
+- Status: completed
+- Result: 4 dev units (kc2, wdbc, diabetes, twonorm), rf + family, M=500 vs M=100 (E009), same configs and seeds. rho: median change -2.2 % to +0.2 % per unit (range -9.5 % to +11.7 %, widest in wdbc). sigma2: median within +-0.4 % (range +-1.6 %). V_M falls 10-27 % (median per unit), as the (1-rho)sigma2/M term predicts. H1.1 r per unit at M=500: kc2 -12.5 %, wdbc -15.2 %, diabetes -50.3 %, twonorm -24.8 % (at M=100: -16.7, -22.7, -42.5, -32.7 %), a between +0.06 and +0.39 pp.
+- Interpretation: Exploratory. rho and sigma2 do not depend on M, as the protocol assumes. The family's lower forest variance against RF persists at M=500 in all four units, somewhat smaller in three, since the 1/M term shrinks for both.
+- Next: Write up.
