@@ -253,3 +253,17 @@ As agreed in review-2026-12-14 #2, the interpretation of E012 ("local maxima add
 - Result: 4 dev units (kc2, wdbc, diabetes, twonorm), rf + family, M=500 vs M=100 (E009), same configs and seeds. rho: median change -2.2 % to +0.2 % per unit (range -9.5 % to +11.7 %, widest in wdbc). sigma2: median within +-0.4 % (range +-1.6 %). V_M falls 10-27 % (median per unit), as the (1-rho)sigma2/M term predicts. H1.1 r per unit at M=500: kc2 -12.5 %, wdbc -15.2 %, diabetes -50.3 %, twonorm -24.8 % (at M=100: -16.7, -22.7, -42.5, -32.7 %), a between +0.06 and +0.39 pp.
 - Interpretation: Exploratory. rho and sigma2 do not depend on M, as the protocol assumes. The family's lower forest variance against RF persists at M=500 in all four units, somewhat smaller in three, since the 1/M term shrinks for both.
 - Next: Write up.
+
+## 2026-12-17 E016 — Where H1.1's variance reduction comes from: rho, sigma2 and tree error of G* vs R*
+- Hypothesis: none
+- Kind: exploratory (no hypothesis; analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py, analysis/secondary_analyses.py)
+- Split: test (test touched: Secondary metrics of H1.1 on the existing confirmatory outputs (runs/E010); no new training)
+- Commit: acbb015
+- Config: experiments/configs/mechanism_heldout.json (sha256 f67188b4b799)
+- Seeds: L_k 0-19, forest 1000-1019
+- Command: `uv run python analysis/secondary_analyses.py runs/E010`
+- Outputs: runs/E016/
+- Status: completed
+- Result: 22 units, G* relative to R* (HL [95 % CI], units lower): V_M -8.6 % [-15.3, -2.6] (18/22); rho -18.5 % [-29.1, -4.2] (18/22); v_L -16.8 % [-24.5, -4.7] (18/22); sigma2 +2.7 % [+0.5, +6.7] (5/22); W +3.3 % [+0.9, +8.0] (6/22); tree Brier +2.1 % [+0.4, +4.6] (6/22); forest Brier +0.7 % [-1.3, +2.0] (8/22). Median rho of R* is 0.020.
+- Interpretation: Exploratory (secondary metrics of H1.1). The lower forest variance of G* comes from lower correlation between trees (rho), paid with slightly worse trees (sigma2 and tree error up 2-3 %); forest Brier unchanged within its CI. This is the mechanism Q1 proposed, against RF only.
+- Next: Write up.

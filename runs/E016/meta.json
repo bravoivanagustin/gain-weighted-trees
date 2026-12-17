@@ -1,0 +1,23 @@
+{
+  "id": "E016",
+  "title": "Where H1.1's variance reduction comes from: rho, sigma2 and tree error of G* vs R*",
+  "hypothesis": null,
+  "split": "test",
+  "kind": "exploratory",
+  "kind_reasons": [
+    "no hypothesis",
+    "analysis/prompts changed since design-v1.0: analysis/compare_methods.py, analysis/local_maxima_vs_flat.py, analysis/secondary_analyses.py"
+  ],
+  "started": "2026-12-17T13:39:46",
+  "commit": "acbb015",
+  "dirty": false,
+  "design_tag": "design-v1.0",
+  "config": "experiments/configs/mechanism_heldout.json",
+  "config_sha256": "f67188b4b7993700e00e8f9b9513143f8a6d8a724006b7638be3f37dae9176e8",
+  "seeds": "L_k 0-19, forest 1000-1019",
+  "command": "uv run python analysis/secondary_analyses.py runs/E010",
+  "allow_test_reason": "Secondary metrics of H1.1 on the existing confirmatory outputs (runs/E010); no new training",
+  "closed": "2026-12-17T13:39:51",
+  "status": "completed",
+  "verdict": null
+}
